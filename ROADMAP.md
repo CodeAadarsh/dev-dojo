@@ -14,7 +14,7 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 
 ## Status snapshot (2026-11-30)
 
-**43 courses live · 326 modules · 330 challenges — +7 new deep courses, +10 course-14 challenges, +6 course-37 challenges.**
+**59 courses live · 434 modules · 461 challenges — +14 deep courses (51-64) + browser lab terminal feature.**
 
 | # | Course | Modules | Challenges | State |
 |---|--------|:---:|:---:|-------|
@@ -63,6 +63,20 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 | 43 | FinOps & Cloud Cost Engineering | 7 | 8 | ✅ |
 | 44 | Mobile Engineering (Expo / React Native) | 8 | 8 | ✅ |
 | 45 | Kubernetes Operators Deep Dive | 8 | 8 | ✅ |
+| 51 | Kafka & Event Streaming | 10 | 10 | ✅ |
+| 52 | OpenTelemetry in Production | 8 | 8 | ✅ |
+| 53 | ArgoCD & GitOps at Scale | 8 | 8 | ✅ |
+| 54 | Envoy Proxy & xDS Deep Dive | 8 | 8 | ✅ |
+| 55 | Cilium, eBPF Networking & Hubble | 8 | 8 | ✅ |
+| 56 | Vector Databases & Semantic Search | 8 | 8 | ✅ |
+| 57 | HashiCorp Vault & Secrets at Scale | 8 | 8 | ✅ |
+| 58 | Crossplane & Platform APIs | 8 | 8 | ✅ |
+| 59 | SRE Interview Mastery | 8 | 10 | ✅ |
+| 60 | Database Storage Engines & Internals | 8 | 8 | ✅ |
+| 61 | Rust for Cloud-Native Engineering | 9 | 8 | ✅ |
+| 62 | Backstage Developer Portal | 7 | 8 | ✅ |
+| 63 | WebAssembly & WASM on Kubernetes | 7 | 8 | ✅ |
+| 64 | io_uring & High-Performance I/O | 7 | 8 | ✅ |
 
 ---
 
