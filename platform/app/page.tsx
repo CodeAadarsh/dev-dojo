@@ -46,7 +46,7 @@ export default function Home() {
           Master the stack, one flag at a time
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-dim">
-          {lite.length} hands-on courses — from Kubernetes and databases to backend, security, MLOps and AI.
+          {lite.length} hands-on courses — Kubernetes, distributed systems, Linux internals, gRPC, FinOps, mobile, operators, backend, security, MLOps and AI.
           Read the guide, do the real work in <strong className="text-ink">your own terminal</strong>, capture the flag.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
