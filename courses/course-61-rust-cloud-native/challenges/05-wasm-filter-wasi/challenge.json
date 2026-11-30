@@ -1,0 +1,11 @@
+{
+  "slug": "05-wasm-filter-wasi",
+  "title": "WASM String Filter",
+  "order": 5,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 45,
+  "estMinutes": 60,
+  "tags": ["rust", "wasm", "wasi", "wasm32-wasi", "wasmtime"],
+  "objective": "Compile a Rust string-transformation function to wasm32-wasi and verify the .wasm binary exports the expected function symbol."
+}

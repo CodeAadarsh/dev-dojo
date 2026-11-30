@@ -1,0 +1,5 @@
+[
+  "To patch a label with a `/` in its key (like `dojo/team`), use bracket notation in the toFieldPath: `spec.forProvider.manifest.metadata.labels[dojo/team]`. Dot notation will treat the `/` as a path separator and fail silently.",
+  "If the Composition has two resources with the same name, only the last one is used. Each composed resource needs a unique `name` field under `spec.pipeline[].input.resources[]`. Here use `primary-configmap` and `secondary-configmap`.",
+  "The claim's `spec.team` value flows: DojoApp claim → XDojoApp composite (Crossplane copies claim spec to XR spec) → Composition patch reads from XR spec → ConfigMap manifest labels. If the patch isn't working, check `kubectl describe xdojoapps.platform.dojo.io` to confirm the XR has `spec.team=platform`."
+]

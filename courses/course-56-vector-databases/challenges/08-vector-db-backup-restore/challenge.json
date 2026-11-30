@@ -1,0 +1,11 @@
+{
+  "slug": "08-vector-db-backup-restore",
+  "title": "Qdrant Snapshot Restore",
+  "order": 8,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 60,
+  "tags": ["qdrant", "snapshot", "backup-restore", "kubernetes", "kind"],
+  "objective": "Qdrant is running in dojo-qdrant-restore with a pre-seeded collection 'source' containing 500 vectors. Create a snapshot of the 'source' collection, then restore it into a new collection called 'restored'. The verifier calls the Qdrant count API via kubectl exec and checks that 'restored' has exactly 500 vectors."
+}

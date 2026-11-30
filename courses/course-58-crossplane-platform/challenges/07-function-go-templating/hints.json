@@ -1,0 +1,5 @@
+[
+  "Every Object produced by function-go-templating MUST have the annotation `gotemplating.fn.crossplane.io/composition-resource-name` set to a unique stable string. Without it, Crossplane treats the resource as anonymous and will delete+recreate it on every reconciliation. The verify.sh checks the ConfigMap exists stably, which requires this annotation.",
+  "The XR name (not the claim name) is used in the ConfigMap name via `.observed.composite.resource.metadata.name`. Crossplane generates the XR name from the claim name + a hash suffix. To know the XR name before it exists, check `kubectl -n dojo-crossplane get dojoapps.platform.dojo.io debug-enabled-app -o jsonpath='{.spec.resourceRef.name}'` after the claim is bound.",
+  "If the Composition is Synced=False with an error like 'template parsing failed', there is a Go template syntax error. The function-go-templating pod logs will show the full error. Check with: `kubectl logs -n crossplane-system -l pkg.crossplane.io/revision=function-go-templating-* --tail=30`. Common issues: unclosed `{{ if }}` blocks, wrong variable names (use `.observed.composite.resource.spec.enableDebug`, not `.spec.enableDebug`)."
+]

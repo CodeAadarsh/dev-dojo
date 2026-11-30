@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  lab:
+    build: .
+    image: kube-dojo-lab:latest
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../:/dojo:ro
+    ports:
+      - "7681:7681"

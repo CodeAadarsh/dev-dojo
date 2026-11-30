@@ -1,0 +1,11 @@
+{
+  "slug": "03-linked-sqe-chain",
+  "title": "Linked SQE Chain: Read → Write Without Syscalls",
+  "order": 3,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 60,
+  "tags": ["io-uring", "linked-sqe", "IOSQE_IO_LINK", "linux", "advanced"],
+  "objective": "Implement a linked SQE chain that reads from one file and writes to another using IOSQE_IO_LINK, submitting both operations in a single io_uring_submit call. The verifier checks that the output file contains the expected content."
+}

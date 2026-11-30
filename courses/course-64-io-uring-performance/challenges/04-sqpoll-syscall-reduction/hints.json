@@ -1,0 +1,5 @@
+[
+  "IORING_SETUP_SQPOLL requires CAP_SYS_NICE (available in the privileged container). If io_uring_queue_init_params returns -EPERM (errno 1), you are not in a privileged container.",
+  "io_uring_submit() with SQPOLL does NOT call io_uring_enter for submission as long as the sq_thread is awake (IORING_SQ_NEED_WAKEUP flag is not set). It just updates sq_tail.",
+  "strace -c prints a summary table at exit. The 'calls' column for io_uring_enter should show ~100 (the GET_EVENTS waits), not ~200. If you see ~200, you forgot IORING_SETUP_SQPOLL in params.flags."
+]

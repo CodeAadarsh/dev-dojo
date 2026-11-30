@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "Step 1 — Create snapshot: kubectl -n dojo-qdrant-restore exec qdrant-0 -- curl -s -X POST http://localhost:6333/collections/source/snapshots",
+    "Step 2 — Find the filename: kubectl -n dojo-qdrant-restore exec qdrant-0 -- ls /qdrant/snapshots/source/",
+    "Step 3 — Restore (replace <filename> with the actual file): kubectl -n dojo-qdrant-restore exec qdrant-0 -- curl -s -X POST 'http://localhost:6333/collections/restored/snapshots/upload?priority=snapshot' -H 'Content-Type: multipart/form-data' -F 'snapshot=@/qdrant/snapshots/source/<filename>'",
+    "Step 4 — Verify count: kubectl -n dojo-qdrant-restore exec qdrant-0 -- curl -s -X POST http://localhost:6333/collections/restored/points/count -H 'Content-Type: application/json' -d '{\"exact\":true}'",
+    "If you get 'collection already exists' on the restored collection, delete it first: curl -X DELETE http://localhost:6333/collections/restored"
+  ]
+}

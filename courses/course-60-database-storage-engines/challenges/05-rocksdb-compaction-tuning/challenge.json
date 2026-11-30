@@ -1,0 +1,1 @@
+{"slug":"05-rocksdb-compaction-tuning","title":"RocksDB Compaction Tuning","order":5,"difficulty":"Insane","flagType":"verifier","points":200,"estMinutes":60,"tags":["rocksdb","compaction","space-amplification","lsm","local"],"objective":"Tune an LSM simulator's compaction strategy to reduce space amplification below 1.5x by adjusting level sizes and compaction triggers."}

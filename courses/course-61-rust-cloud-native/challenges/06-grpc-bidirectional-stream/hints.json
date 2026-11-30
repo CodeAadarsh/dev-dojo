@@ -1,0 +1,6 @@
+[
+  "The return type `type CountStream = ReceiverStream<Result<CountResponse, Status>>` requires you to use `tokio_stream::wrappers::ReceiverStream`. Create an `mpsc::channel` and return `ReceiverStream::new(rx)` wrapped in `Response::new()`.",
+  "In the spawned task, loop with `while let Some(Ok(req)) = inbound.message().await`. After each item, update a running total and send `CountResponse { running_total: total }` via the tx channel.",
+  "When the loop ends (inbound exhausted), drop tx by letting the task complete naturally. Dropping tx closes ReceiverStream, which signals the end of the response stream to the client.",
+  "If the test times out or the server fails to start: the server binds on 127.0.0.1:50099. Make sure no other process is using that port. The 100ms sleep gives the server time to bind before the client tries to connect."
+]

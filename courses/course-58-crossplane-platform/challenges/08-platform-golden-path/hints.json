@@ -1,0 +1,5 @@
+[
+  "The XRD `connectionSecretKeys` list acts as an allowlist — only keys declared here will appear in the claim's connection Secret. If `host`, `port`, or `username` are missing from the connection Secret, check that the XRD includes all three in `spec.connectionSecretKeys`. Missing keys are silently dropped, not an error.",
+  "Each composed resource that contributes connection details needs a `connectionDetails` block in the Composition. Use `type: FromValue` to inject literal values (endpoint, port, username) since provider-kubernetes Objects don't natively surface connection details unless you configure `spec.connectionDetails` on the Object itself. Place the `connectionDetails` at the same level as `patches` inside the composed resource entry.",
+  "The composed resource Objects are named using the XR name (which has a hash suffix), not the claim name. Use `fromFieldPath: metadata.name` with a Format transform to construct names like `<XR-name>-db-config`. The verify.sh uses the claim name `my-golden-db` directly because the XR name starts with the claim name. Ensure your Object name pattern uses the XR metadata.name in the transform format string."
+]

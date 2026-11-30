@@ -1,0 +1,11 @@
+{
+  "slug": "04-hybrid-search-rrf",
+  "title": "Hybrid Search with Reciprocal Rank Fusion",
+  "order": 4,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 50,
+  "tags": ["hybrid-search", "bm25", "rrf", "ndcg", "python"],
+  "objective": "A corpus of 500 technical passages, a BM25 index, a dense HNSW index, and a golden evaluation set (20 queries with graded relevance) are pre-built in your work directory. Implement Reciprocal Rank Fusion to merge BM25 and dense ranked lists. The verifier runs your implementation and checks NDCG@10 >= 0.80."
+}

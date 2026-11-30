@@ -1,0 +1,11 @@
+{
+  "slug": "01-lifetime-puzzle",
+  "title": "Lifetime Puzzle",
+  "order": 1,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 45,
+  "tags": ["rust", "lifetimes", "borrow-checker"],
+  "objective": "Fix broken lifetime annotations on a struct and its methods so that the project compiles and all tests pass."
+}

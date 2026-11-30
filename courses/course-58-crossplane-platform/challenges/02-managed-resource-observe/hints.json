@@ -1,0 +1,5 @@
+[
+  "The Object kind is `kubernetes.crossplane.io/v1alpha2` — not `v1alpha1`. Using the wrong version will give you a 'no matches for kind' error. Run `kubectl api-resources | grep object` after installing the provider to find the exact API version.",
+  "The Object lives at cluster scope (no namespace in its own metadata). The namespace goes inside `spec.forProvider.manifest.metadata.namespace`. This is a common mistake — if you put a namespace on the Object itself, kubectl will reject it.",
+  "If the Object shows `Synced=False` with a message about permissions, the provider's ServiceAccount lacks RBAC to create ConfigMaps. Check the ClusterRoleBinding from challenge-01 is pointing at the right SA name and namespace (crossplane-system)."
+]

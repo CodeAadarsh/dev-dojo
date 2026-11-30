@@ -1,0 +1,1 @@
+{"slug":"01-btree-page-split","title":"B-Tree Page Split","order":1,"difficulty":"Hard","flagType":"verifier","points":100,"estMinutes":45,"tags":["b-tree","storage-engines","page-split","python","local"],"objective":"Trigger an exact page split in a local B-Tree simulator by inserting the correct number of keys, then identify the split key that propagates to the parent node."}

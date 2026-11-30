@@ -1,0 +1,12 @@
+{
+  "id": "course-57-vault-secrets-scale",
+  "slug": "vault-secrets-scale",
+  "title": "HashiCorp Vault & Secrets at Scale",
+  "order": 57,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "20–28 h",
+  "prereqs": ["Courses 01, 04, 38", "Kubernetes RBAC and ServiceAccounts", "Basic TLS / PKI concepts", "Comfort running kubectl and reading YAML"],
+  "tags": ["vault", "secrets", "pki", "kubernetes", "security", "dynamic-creds", "transit", "raft", "agent-injector"],
+  "description": "Production-grade secrets management on Kubernetes using HashiCorp Vault 1.16. Covers Vault internals (storage backends, barrier seal, Shamir secret sharing, audit devices), every auth method used in real K8s clusters (Kubernetes auth, AppRole, JWT/OIDC), all major secrets engines (KV v2 with versioning, database dynamic credentials, PKI intermediate CA, Transit encryption-as-a-service), and three injection patterns (Vault Agent Injector sidecar, Vault Secrets Operator, External Secrets Operator). Ends with Raft HA, snapshot/restore, and DR replication concepts. Eight K8s-based challenges run Vault 1.16.1 in kind and cover the full lifecycle from first auth config to Raft cluster restore."
+}

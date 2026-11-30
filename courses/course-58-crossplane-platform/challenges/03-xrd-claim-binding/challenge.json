@@ -1,0 +1,11 @@
+{
+  "slug": "03-xrd-claim-binding",
+  "title": "XRD Claim Binding: Create Your First Composite API",
+  "order": 3,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 40,
+  "tags": ["crossplane", "xrd", "composition", "claim", "composite-resource"],
+  "objective": "Define an XRD with a claim kind, write a Composition that creates an Object, and submit a claim. Verify the claim is bound to a composite resource."
+}

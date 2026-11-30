@@ -1,0 +1,11 @@
+{
+  "slug": "06-embedding-cache-hit-rate",
+  "title": "Embedding LRU Cache with 60% Hit Rate",
+  "order": 6,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 60,
+  "tags": ["caching", "redis", "lru", "embeddings", "python"],
+  "objective": "A test workload simulates 1000 embedding requests where ~65% are repeated inputs. Implement an LRU cache backed by a dict (no Redis required) with configurable maxsize and TTL. The cache must achieve a hit rate >= 60% on the test workload. The verifier runs the test harness and checks the reported hit rate."
+}

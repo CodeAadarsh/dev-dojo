@@ -1,0 +1,10 @@
+{
+  "id": "course-51-kafka-event-streaming",
+  "slug": "kafka-event-streaming",
+  "title": "Kafka & Event Streaming Engineering",
+  "order": 51,
+  "status": "available",
+  "difficulty": "Advanced",
+  "tags": ["kafka", "streaming", "event-driven", "distributed", "kafka-streams", "kafka-connect", "strimzi", "schema-registry", "kraft", "eos"],
+  "description": "Go deep on Apache Kafka from first principles to production-grade operations. This course covers broker internals (ISR, log segments, KRaft quorum), producer and consumer mechanics (acks, idempotence, cooperative rebalancing), Kafka Streams windowing and state stores, Kafka Connect with exactly-once delivery, Avro schema evolution via Schema Registry, the full exactly-once semantics transaction protocol, OS and JVM performance tuning, and running Kafka on Kubernetes with Strimzi. Ten hands-on challenges span consumer group lag draining, rebalance storm analysis, EOS aggregation, schema compatibility enforcement, dead-letter queue routing, file-sink connectors, KRaft migration, log compaction tombstone inspection, mTLS authentication with Strimzi KafkaUser, and a Kafka Streams tumbling-window join."
+}

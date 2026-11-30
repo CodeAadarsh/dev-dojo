@@ -1,0 +1,12 @@
+{
+  "id": "course-60-database-storage-engines",
+  "slug": "database-storage-engines",
+  "title": "Database Storage Engines & Internals",
+  "order": 60,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "20–28 h",
+  "prereqs": ["Course 20 (Database Engineering)", "Comfort with SQL and basic index concepts", "Linux command line", "Basic Python for local challenges"],
+  "tags": ["databases", "storage", "b-tree", "lsm", "mvcc", "internals", "rocksdb", "postgres", "wal", "compaction"],
+  "description": "Go below the SQL layer and understand how databases actually store, retrieve, and durably commit data. This course dissects B-Tree and LSM-Tree index structures, Write-Ahead Logging, MVCC snapshot isolation, buffer pool management, and compaction strategies — with real numbers, real failure modes, and hands-on challenges that force you to operate these mechanisms directly. By the end you will be able to reason about write amplification, read amplification, dead tuple bloat, crash recovery, and buffer hit rates as a practitioner, not just someone who memorised definitions."
+}

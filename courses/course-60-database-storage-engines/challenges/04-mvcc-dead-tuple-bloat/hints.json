@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "Check current dead tuple count: `SELECT n_dead_tup FROM pg_stat_all_tables WHERE relname='counters';`",
+    "VACUUM removes dead tuples; ANALYZE updates planner stats. Use `VACUUM ANALYZE counters;` to do both.",
+    "After running VACUUM, pg_stat_all_tables is updated — re-query n_dead_tup to confirm it dropped to 0.",
+    "If n_dead_tup is still non-zero after VACUUM, check whether a long-running transaction is holding back the vacuum horizon: `SELECT pid, state, xact_start FROM pg_stat_activity WHERE state != 'idle';`"
+  ]
+}

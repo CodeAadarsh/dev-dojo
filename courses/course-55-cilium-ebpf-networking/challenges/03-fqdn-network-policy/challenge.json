@@ -1,0 +1,1 @@
+{"slug":"03-fqdn-network-policy","title":"FQDN-Based Egress Policy","order":3,"difficulty":"Hard","flagType":"verifier","points":200,"estMinutes":35,"tags":["cilium","fqdn","dns","egress","network-policy"],"objective":"Create a CiliumNetworkPolicy that uses toFQDNs to allow egress from a pod to example.com by DNS name instead of IP address."}

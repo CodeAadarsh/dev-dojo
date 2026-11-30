@@ -1,0 +1,12 @@
+{
+  "id": "course-63-webassembly-k8s",
+  "slug": "webassembly-k8s",
+  "title": "WebAssembly & WASM on Kubernetes",
+  "order": 63,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "20–28 h",
+  "prereqs": ["Courses 01, 03", "Basic Rust or C (reading level)", "Comfort with Kubernetes Pods and CRDs"],
+  "tags": ["wasm", "webassembly", "kubernetes", "wasi", "edge", "spin", "wasmtime", "kwasm", "component-model"],
+  "description": "WebAssembly is escaping the browser. This course covers the full WASM stack from the binary format's magic bytes and section layout, through WASI's capability-based filesystem and socket model, to running WASM workloads directly in Kubernetes via the KWasm operator and RuntimeClass. You will write WAT by hand, embed Wasmtime in Rust, build Fermyon Spin HTTP components, and compare WASM cold-start latency against container startup — building the mental model needed to decide when WASM replaces containers, when it augments them, and what the emerging Component Model means for portable, composable cloud functions."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "04-composition-patch-transform",
+  "title": "Patch Labels From Claim to All Composed Resources",
+  "order": 4,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["crossplane", "composition", "patch-and-transform", "labels"],
+  "objective": "Write a Composition that propagates a label from the claim (spec.team) onto all composed Objects using patch-and-transform. Verify every composed resource carries the label."
+}

@@ -1,0 +1,6 @@
+[
+  "Replace the manual `impl Display` and `impl Error` stubs with `#[derive(Debug, thiserror::Error)]`. Add `#[error(\"...\")]` to each variant — this generates the Display impl automatically.",
+  "For AppError, add `#[from]` to each inner variant: `Db(#[from] db::DbError)`. This generates `impl From<db::DbError> for AppError`, which is what the `?` operator needs to convert between error types.",
+  "The scaffold stub bodies call `todo!()` which will panic at runtime. Replace the entire enum body and the Display/Error impls with the thiserror derive approach — no manual impls needed.",
+  "If you get a 'conflicting impl' error, make sure you remove the manual `impl Display` and `impl Error` blocks entirely. Thiserror generates them; keeping both causes a conflict."
+]

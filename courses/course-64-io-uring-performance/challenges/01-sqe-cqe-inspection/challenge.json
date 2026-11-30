@@ -1,0 +1,11 @@
+{
+  "slug": "01-sqe-cqe-inspection",
+  "title": "SQE/CQE Inspection: Probing Supported Operations",
+  "order": 1,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 25,
+  "tags": ["io-uring", "liburing", "probe", "linux", "kernel"],
+  "objective": "Use io_uring_probe to list all opcodes supported on the running kernel, verify that IORING_OP_READ is available, and save the probe output to a file that the verifier checks."
+}

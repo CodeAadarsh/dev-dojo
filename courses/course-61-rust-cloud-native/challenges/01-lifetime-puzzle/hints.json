@@ -1,0 +1,6 @@
+[
+  "Run `cargo build 2>&1` first — read every error message carefully. The compiler tells you exactly which lifetime is wrong and what it expected.",
+  "For Bug 1 (`get`): ask yourself — where does the returned `&str` actually point? It points into `self.entries`, which has lifetime `'a`. The return type should reflect that, not the borrow of `self`.",
+  "For Bug 2 (`keys`): the Vec contains `&str` values copied from `self.entries`. They are `&'a str`. The return type `Vec<&'b str>` claims they only live as long as the borrow of `self` — which is too short. Change the return type.",
+  "For Bug 3 (`get_either`): both `a` and `b` contain entries with lifetime `'a`. The returned value must have lifetime `'a`, not `'b` or `'c`. Those are the lifetimes of the *references to the caches*, not the lifetimes of the data inside them."
+]

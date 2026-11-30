@@ -1,0 +1,11 @@
+{
+  "slug": "03-custom-error-types",
+  "title": "Custom Error Types",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 40,
+  "tags": ["rust", "errors", "thiserror", "from-trait"],
+  "objective": "Implement three domain error types and unify them into a top-level AppError enum with From<> conversions so the ? operator works across all boundaries."
+}

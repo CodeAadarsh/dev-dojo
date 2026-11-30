@@ -1,0 +1,1 @@
+{"slug":"09-grafana-oncall-setup","title":"Grafana OnCall Setup","order":9,"difficulty":"Insane","flagType":"verifier","points":200,"estMinutes":90,"tags":["grafana","oncall","schedule","escalation","webhook","kubernetes"],"objective":"Deploy Grafana OnCall and configure an on-call schedule with rotation, an escalation chain, and a webhook integration."}

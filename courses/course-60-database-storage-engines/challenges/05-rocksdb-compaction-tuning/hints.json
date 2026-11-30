@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "Space amplification is caused by multiple copies of the same key existing across levels. Aggressive compaction (smaller triggers) forces merges sooner, reducing duplication.",
+    "Try setting L0_COMPACT_TRIGGER=2. This forces L0→L1 compaction after just 2 L0 files, keeping L0 nearly always empty.",
+    "A higher LEVEL_MULTIPLIER means L2 can hold much more than L1 — compaction runs less frequently between levels, reducing transient duplication.",
+    "SA < 1.5 means: at the end of the run, storage_bytes is at most 1.49× the live_data_bytes. Run the simulator and read the printed SA value."
+  ]
+}

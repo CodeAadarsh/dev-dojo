@@ -1,0 +1,5 @@
+[
+  "The XRD name must follow the pattern `<plural>.<group>` exactly. For `XDojoApp` with group `platform.dojo.io` and plural `xdojoapps`, the XRD name is `xdojoapps.platform.dojo.io`. Getting this wrong will cause the XRD to be rejected by Crossplane's validation webhook.",
+  "If the claim stays Unbound (no spec.resourceRef), it means no Composition matches. The Composition's `spec.compositeTypeRef.apiVersion` and `kind` must exactly match the XRD's group/version and composite kind — `platform.dojo.io/v1alpha1` and `XDojoApp`. Check the Composition with `kubectl describe composition`.",
+  "The claim is in a namespace (`dojo-crossplane`) but the composite resource (XDojoApp) is cluster-scoped. You will see it with `kubectl get xdojoapps` (no -n flag). Crossplane names the XR with a hash suffix like `my-app-abc123` to avoid collisions across namespaces."
+]

@@ -1,0 +1,11 @@
+{
+  "slug": "07-weaviate-multi-tenancy",
+  "title": "Weaviate Multi-Tenancy Setup",
+  "order": 7,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 45,
+  "tags": ["weaviate", "multi-tenancy", "kubernetes", "kind"],
+  "objective": "Weaviate 1.25.0 is deployed in dojo-weaviate. Create a class 'Article' with multi-tenancy enabled, then add exactly 3 tenants: tenant-alpha, tenant-beta, tenant-gamma. The verifier uses kubectl exec curl to list tenants and checks all 3 are present."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "07-glommio-thread-per-core",
+  "title": "Glommio: Thread-per-Core HTTP Server",
+  "order": 7,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 75,
+  "estMinutes": 50,
+  "tags": ["io-uring", "glommio", "rust", "thread-per-core", "async", "linux"],
+  "objective": "Implement a thread-per-core HTTP server using Glommio's LocalExecutorBuilder. The server binds on port 9083 with SO_REUSEPORT, spawns one executor per CPU, and passes an integration test that sends 10 sequential requests."
+}

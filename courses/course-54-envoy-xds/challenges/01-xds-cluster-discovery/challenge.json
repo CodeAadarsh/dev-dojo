@@ -1,0 +1,11 @@
+{
+  "slug": "01-xds-cluster-discovery",
+  "title": "EDS Dynamic Cluster Discovery",
+  "order": 1,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 45,
+  "tags": ["xds", "eds", "control-plane", "go-control-plane", "cluster"],
+  "objective": "Convert a statically-configured Envoy cluster to EDS dynamic discovery by deploying a go-control-plane xDS server and pointing Envoy's cluster definition at it."
+}

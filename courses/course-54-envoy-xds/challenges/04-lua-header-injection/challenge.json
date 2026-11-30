@@ -1,0 +1,11 @@
+{
+  "slug": "04-lua-header-injection",
+  "title": "Lua Filter: Inject x-request-id",
+  "order": 4,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 25,
+  "tags": ["lua", "http-filter", "header-manipulation", "envoy"],
+  "objective": "Write a Lua filter that adds x-request-id to any request missing it; verify by checking the echo-server backend receives the header."
+}

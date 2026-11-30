@@ -1,0 +1,1 @@
+{"slug":"01-l7-policy-enforcement","title":"L7 HTTP Policy Enforcement","order":1,"difficulty":"Hard","flagType":"verifier","points":200,"estMinutes":45,"tags":["cilium","network-policy","l7","http","envoy"],"objective":"Create a CiliumNetworkPolicy that allows GET requests to /api but denies POST requests on port 8080. Prove Cilium's L7 enforcement is working."}

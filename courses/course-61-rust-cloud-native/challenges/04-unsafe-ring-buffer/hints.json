@@ -1,0 +1,6 @@
+[
+  "For `push`: compute the tail index as `(self.head + self.len) % self.capacity`. Use `ptr::write(self.buf.add(tail), item)` — NOT a plain assignment. `ptr::write` treats the destination as uninitialized and does not try to drop whatever bytes were there before.",
+  "For `pop`: use `ptr::read(self.buf.add(self.head))` to copy the value out without dropping the original. Then advance head: `self.head = (self.head + 1) % self.capacity` and decrement `self.len`.",
+  "For `Drop`: loop over live indices `(self.head + i) % self.capacity` for `i in 0..self.len` and call `ptr::drop_in_place` on each. THEN call `dealloc`. Order matters — if you free first, the drop_in_place calls read freed memory and Miri will catch it.",
+  "If Miri reports 'using uninitialized data': you are reading from a slot that was never written to. Check your index arithmetic. If it reports a stacked-borrows violation: you are creating two overlapping mutable raw pointers to the same slot."
+]

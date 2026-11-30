@@ -1,0 +1,17 @@
+{
+  "id": "course-54-envoy-xds",
+  "slug": "envoy-xds",
+  "title": "Envoy Proxy & xDS Deep Dive",
+  "order": 54,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "22-30 h",
+  "prereqs": [
+    "course-07 Networking & Service Mesh (HTTP fundamentals, L4/L7 proxies)",
+    "kubectl and kind cluster experience",
+    "Basic Go or Rust reading ability (for WASM module)",
+    "Familiarity with gRPC and Protocol Buffers"
+  ],
+  "tags": ["envoy", "proxy", "service-mesh", "xds", "networking"],
+  "description": "Go from Envoy user to Envoy author. Eight modules drill every internal: the listener → filter chain → cluster → endpoint pipeline and worker-thread model; the full xDS API surface (LDS, RDS, CDS, EDS, ADS) with state-of-the-world vs delta modes and control-plane design tradeoffs; the HTTP filter chain and why filter order determines correctness; circuit breaking thresholds and outlier detection ejection mechanics; global rate limiting with the ratelimit service and its descriptor model; writing a WASM filter against the proxy-wasm ABI and deploying it via EnvoyFilter; and the Kubernetes Gateway API with Envoy Gateway. Eight challenges validate each layer against a live kind cluster, covering EDS dynamic discovery, circuit-breaker stat checks, 429 rate-limit proofs, Lua header injection, WASM filter deployment, outlier-ejection counters, HTTPRoute acceptance conditions, and access-log forensics."
+}

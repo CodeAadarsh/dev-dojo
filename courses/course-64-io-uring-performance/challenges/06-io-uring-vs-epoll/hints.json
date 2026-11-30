@@ -1,0 +1,5 @@
+[
+  "Make sure both servers are stopped between benchmarks: 'kill $PID && sleep 0.5'. Port conflicts will cause the second server to fail to bind.",
+  "wrk output line format: 'Requests/sec:  XXXXX.XX' — extract with: grep 'Requests/sec' | awk '{print $2}'. The value may contain a decimal point (e.g. 45234.56).",
+  "If io_uring_req_per_sec < epoll_req_per_sec on your machine, add 'SO_REUSEPORT' to both servers and run wrk with -t2 for two threads. The io_uring advantage is more pronounced at higher concurrency (-c400)."
+]

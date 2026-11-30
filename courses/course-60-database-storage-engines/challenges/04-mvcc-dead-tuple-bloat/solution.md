@@ -1,0 +1,1 @@
+Run `VACUUM ANALYZE counters;` inside the pod. After 500 × 1000 = 500,000 UPDATE operations on 1,000 rows, `n_dead_tup` will be very high (up to ~499,000). VACUUM marks all dead tuple slots as free and resets the counter to 0. The verify.sh checks `n_dead_tup = 0` and `n_live_tup = 1000`.

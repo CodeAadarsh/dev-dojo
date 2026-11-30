@@ -1,0 +1,11 @@
+{
+  "slug": "01-install-configure-provider",
+  "title": "Install provider-kubernetes and Configure ProviderConfig",
+  "order": 1,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 20,
+  "estMinutes": 25,
+  "tags": ["crossplane", "provider-kubernetes", "providerconfig"],
+  "objective": "Install Crossplane into the kind-dojo cluster, then install provider-kubernetes and create an in-cluster ProviderConfig so the provider is Healthy and ready to manage Kubernetes resources."
+}

@@ -1,0 +1,6 @@
+[
+  "Use `group.bench_with_input(BenchmarkId::new(\"insertion_sort\", size), &sorted_input, |b, data| { b.iter(|| { let mut v = data.clone(); black_box(insertion_sort(&mut v)); }); });` — clone inside the iter closure so each measurement starts with fresh sorted data.",
+  "Do the same for stdlib_sort. Both benchmarks must be in the same `benchmark_group` and both must call `group.finish()` at the end.",
+  "After implementing, run `cargo bench 2>&1 | tee bench_results.txt`. This saves the benchmark output. The verifier reads bench_results.txt — it must exist and contain both benchmark names.",
+  "If `cargo bench` fails to compile: check that `[[bench]]` in Cargo.toml has `harness = false` and that the bench file imports from `criterion_benchmark` (the crate name, with hyphens replaced by underscores)."
+]

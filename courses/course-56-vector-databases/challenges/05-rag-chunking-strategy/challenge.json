@@ -1,0 +1,11 @@
+{
+  "slug": "05-rag-chunking-strategy",
+  "title": "Semantic Chunking for RAG",
+  "order": 5,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 45,
+  "tags": ["rag", "chunking", "semantic-chunking", "python"],
+  "objective": "A synthetic 50-section technical document is in your work directory. Implement semantic chunking (split on sentence boundaries where consecutive sentence similarity drops below 0.70, with 1-sentence overlap). The verifier checks: chunk count is between 20 and 120, and average chunk length is between 80 and 600 characters."
+}

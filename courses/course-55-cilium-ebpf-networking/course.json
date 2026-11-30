@@ -1,0 +1,12 @@
+{
+  "id": "course-55-cilium-ebpf-networking",
+  "slug": "cilium-ebpf-networking",
+  "title": "Cilium, eBPF Networking & Hubble",
+  "order": 55,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "20–28 h",
+  "prereqs": ["Course 07 (Networking & Service Mesh)", "Course 04 (CKA/CKAD/CKS)", "Linux kernel basics (syscalls, cgroups, namespaces)", "Comfort reading C pseudo-code and BPF bytecode"],
+  "tags": ["cilium", "ebpf", "networking", "hubble", "kubernetes", "xdp", "tetragon", "bgp", "cluster-mesh", "bpf-maps"],
+  "description": "Go past iptables. Cilium replaces the entire Kubernetes networking and security stack with eBPF programs that run in the kernel — zero userspace hops for routing, L7-aware network policies, cryptographic identity, and production-grade observability via Hubble. This course starts at the BPF verifier and JIT compiler, builds up through Cilium's BPF datapath, CiliumNetworkPolicy (L3/L4/L7, FQDN, identity), BGP control plane, Cluster Mesh cross-cluster routing, Tetragon runtime security with LSM hooks, and Cilium's sidecar-free service mesh. Eight hands-on challenges on a kind cluster make you write real CiliumNetworkPolicies, instrument Hubble metrics, author TracingPolicies, and read XDP program annotations — the skills an SRE needs to operate Cilium in production."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "02-appproject-lockdown",
+  "title": "AppProject Lockdown",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 30,
+  "tags": ["argocd", "appproject", "rbac", "multitenancy", "security"],
+  "objective": "Harden an overly permissive AppProject. The current project allows sourcing from any repository and deploying to any namespace on any cluster. Restrict it to a specific repository and destination namespace using AppProject source/destination controls."
+}

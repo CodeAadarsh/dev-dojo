@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "Use collections.OrderedDict as the backing store. It preserves insertion order and supports move_to_end().",
+    "LRU eviction: on get() hit, call self._store.move_to_end(key). On capacity, self._store.popitem(last=False) removes the LRU entry.",
+    "Store (embedding, inserted_at) tuples as the OrderedDict value so you can check TTL on get().",
+    "Hit rate = self._hits / (self._hits + self._misses). Increment _hits on a valid cache hit in get(); increment _misses on a miss or expired entry.",
+    "The workload has Zipf distribution — the top 50 unique texts account for most requests. maxsize=512 is more than enough to cache all 350 unique texts, so TTL is not the bottleneck here — just implement LRU correctly."
+  ]
+}

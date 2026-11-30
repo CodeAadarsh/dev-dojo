@@ -1,0 +1,12 @@
+{
+  "id": "course-52-opentelemetry-production",
+  "slug": "opentelemetry-production",
+  "title": "OpenTelemetry in Production",
+  "order": 52,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "20–28 h",
+  "prereqs": ["Course 06 (LGTM Observability)", "Kubernetes fundamentals", "Familiarity with Prometheus metrics and distributed tracing concepts"],
+  "tags": ["observability", "opentelemetry", "tracing", "metrics", "logs", "otel-collector", "sampling", "instrumentation", "kubernetes-operator"],
+  "description": "Go beyond basic observability and master OpenTelemetry as a production system. This course covers the full OTel specification — signals, semantic conventions, SDK internals, and the Collector pipeline model — then dives deep into traces with W3C context propagation and B3, metrics instruments including Histograms and exemplars, log correlation via trace_id/span_id, and the OTel Collector's receiver/processor/exporter architecture. Advanced modules tackle auto-instrumentation for Java, Node.js, and Python using the OTel Operator's Instrumentation CR, head-based vs tail-based sampling strategies including Jaeger remote sampling, and running the OTel Operator on Kubernetes with the OpenTelemetryCollector CR, target allocator, and Prometheus CRD bridge. Eight hands-on cluster challenges put you in front of real breakage: broken context propagation, misconfigured exemplars, Collector pipeline fanout, operator-injected Java agents, tail sampling policies, OTLP log correlation, cardinality explosions, and full Instrumentation CR authoring."
+}

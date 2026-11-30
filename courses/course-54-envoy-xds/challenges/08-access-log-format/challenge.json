@@ -1,0 +1,11 @@
+{
+  "slug": "08-access-log-format",
+  "title": "Access Log Forensics: Find the Flag",
+  "order": 8,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 30,
+  "estMinutes": 20,
+  "tags": ["access-log", "envoy", "kubectl-logs", "discovery", "forensics"],
+  "objective": "Configure Envoy's access log format to include x-request-id; make a request with a specific x-request-id header value that contains the hidden flag; extract it from kubectl logs."
+}

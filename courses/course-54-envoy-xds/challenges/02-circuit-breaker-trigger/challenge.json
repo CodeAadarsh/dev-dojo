@@ -1,0 +1,11 @@
+{
+  "slug": "02-circuit-breaker-trigger",
+  "title": "Circuit Breaker: Trigger the Overflow",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 40,
+  "tags": ["circuit-breaker", "outlier-detection", "stats", "envoy"],
+  "objective": "Configure Envoy circuit_breakers thresholds on a cluster so that sending 3 consecutive requests when max_pending_requests=1 causes upstream_rq_pending_overflow to increment."
+}

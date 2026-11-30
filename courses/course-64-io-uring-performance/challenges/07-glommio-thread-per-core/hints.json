@@ -1,0 +1,5 @@
+[
+  "TcpListener::bind in Glommio works like std::net::TcpListener but is async. Use format!(\"0.0.0.0:{PORT}\") as the bind address. Glommio automatically sets SO_REUSEPORT.",
+  "glommio::spawn_local is the correct way to spawn tasks — it stays on the same executor (same core, same io_uring instance). Do NOT use tokio::spawn or std::thread::spawn.",
+  "LocalExecutorBuilder::new(Placement::Fixed(0)) pins the executor to CPU core 0. .spawn(|| async move { ... }) takes a closure returning a future. .join() blocks the calling thread until the executor completes."
+]

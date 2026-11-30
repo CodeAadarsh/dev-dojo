@@ -1,0 +1,11 @@
+{
+  "slug": "02-managed-resource-observe",
+  "title": "Object Managed Resource: Sync a ConfigMap",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 25,
+  "estMinutes": 30,
+  "tags": ["crossplane", "provider-kubernetes", "object", "managed-resource"],
+  "objective": "Create an Object managed resource (provider-kubernetes) that manages a ConfigMap in the dojo-crossplane namespace. Verify the Object is Synced and the ConfigMap was created."
+}

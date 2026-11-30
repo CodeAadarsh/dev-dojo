@@ -1,0 +1,11 @@
+{
+  "slug": "06-io-uring-vs-epoll",
+  "title": "io_uring vs epoll Benchmark",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 75,
+  "estMinutes": 50,
+  "tags": ["io-uring", "epoll", "benchmark", "wrk", "linux", "performance"],
+  "objective": "Run the two provided echo servers (epoll and io_uring) under wrk, record throughput for each, and write results to result.json. The verifier checks that result.json exists, has valid throughput values, and io_uring throughput >= epoll throughput."
+}

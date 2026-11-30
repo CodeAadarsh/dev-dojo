@@ -1,0 +1,11 @@
+{
+  "slug": "06-outlier-detection-ejection",
+  "title": "Outlier Detection: Eject the Bad Endpoint",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 35,
+  "tags": ["outlier-detection", "ejection", "stats", "envoy", "cluster"],
+  "objective": "Configure outlier detection on a cluster with one bad endpoint returning 500; send enough requests to trigger ejection; verify via Envoy stats."
+}

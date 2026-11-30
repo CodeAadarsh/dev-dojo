@@ -1,0 +1,6 @@
+[
+  "Each stage should loop with `while let Some(item) = rx.recv().await`. When the upstream sender is dropped, `recv()` returns `None` and the loop exits. Dropping your own sender at that point propagates the signal downstream.",
+  "In `run_pipeline`, create two mpsc channels: one connecting Stage 1→2, one connecting Stage 2→3. Spawn each stage as a separate `tokio::spawn`. Only await Stage 3's JoinHandle to get the sum — Stages 1 and 2 complete naturally.",
+  "The channel buffer size (second arg to `mpsc::channel`) affects throughput but not correctness. Use 64 or higher to allow stages to run ahead of each other.",
+  "If your test hangs forever: check that you drop the sender in every stage. A sender that is never dropped means `recv()` on the other end will block forever waiting for more items."
+]

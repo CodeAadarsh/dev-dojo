@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "ef_construction controls the beam width when building the graph. The default of 64 is intentionally low — try 200 as a first step.",
+    "M controls how many edges each node keeps per layer. The default of 8 is sparse. Try M=16 or M=32.",
+    "ef_search is cheaper to tune than rebuilding the index — iterate on it after you have a good ef_construction and M.",
+    "A working solution: ef_construction=200, M=16, ef_search=150 should exceed 0.95. There are many other valid combinations.",
+    "If the test is still below 0.95 after M=16/ef=200: try ef_construction=400, M=32, ef_search=200."
+  ]
+}

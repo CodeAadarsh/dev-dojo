@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "RRF score for doc d = sum over each ranked list of: 1 / (k + rank(d)), where rank is 1-based.",
+    "Build a dict: scores[doc_id] += 1 / (k + (position + 1)) for each position in each list.",
+    "Return list(sorted(scores, key=lambda d: scores[d], reverse=True)).",
+    "The k=60 constant is the default; smaller k (e.g. 10) boosts top-ranked docs more aggressively.",
+    "If a doc appears in only one list, it still gets a contribution from that list (the other list contributes 0)."
+  ]
+}

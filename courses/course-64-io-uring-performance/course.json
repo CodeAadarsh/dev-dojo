@@ -1,0 +1,12 @@
+{
+  "id": "course-64-io-uring-performance",
+  "slug": "io-uring-performance",
+  "title": "io_uring & High-Performance I/O",
+  "order": 64,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "20-28 h",
+  "prereqs": ["course-44-linux-kernel", "C programming", "Linux system calls", "basic networking"],
+  "tags": ["linux", "io-uring", "performance", "systems", "networking"],
+  "description": "io_uring is the fastest I/O interface Linux has ever shipped: a shared-memory ring between userspace and kernel that eliminates syscall overhead, enables zero-copy sends, and powers the thread-per-core runtimes behind the highest-throughput servers on the planet. This course dissects every layer — SQ/CQ ring layout, SQE/CQE structures, fixed buffer and file registration, SQPOLL kernel threads, multishot accept, zero-copy TCP send — then benchmarks io_uring against epoll and builds toward production patterns in Rust (Glommio, tokio-uring) and C (liburing), with eight challenges that implement, measure, and stress each mechanism inside a privileged Linux container."
+}

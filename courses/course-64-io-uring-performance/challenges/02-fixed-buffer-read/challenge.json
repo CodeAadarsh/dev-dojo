@@ -1,0 +1,11 @@
+{
+  "slug": "02-fixed-buffer-read",
+  "title": "Fixed Buffer Read",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 75,
+  "estMinutes": 40,
+  "tags": ["io-uring", "fixed-buffers", "liburing", "linux", "performance"],
+  "objective": "Implement a fixed-buffer read using IORING_OP_READ_FIXED and io_uring_register_buffers. The program reads a test file into a registered buffer and prints its contents; the verifier compiles and runs it."
+}

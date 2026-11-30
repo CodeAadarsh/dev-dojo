@@ -1,0 +1,11 @@
+{
+  "slug": "02-async-channel-pipeline",
+  "title": "Async Channel Pipeline",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 45,
+  "estMinutes": 60,
+  "tags": ["rust", "async", "tokio", "channels", "mpsc"],
+  "objective": "Implement a 3-stage async pipeline using tokio mpsc channels that processes 1000 items in order and verifies throughput."
+}
