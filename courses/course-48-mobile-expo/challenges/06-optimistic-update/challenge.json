@@ -1,0 +1,11 @@
+{
+  "slug": "06-optimistic-update",
+  "title": "Optimistic Update with Rollback",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 55,
+  "tags": ["tanstack-query", "optimistic-update", "rollback", "typescript"],
+  "objective": "Implement optimistic update for a 'categorize transaction' action with TanStack Query v5, with correct rollback on error."
+}

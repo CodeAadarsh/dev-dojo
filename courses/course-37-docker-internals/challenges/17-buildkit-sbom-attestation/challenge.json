@@ -1,0 +1,11 @@
+{
+  "slug": "17-buildkit-sbom-attestation",
+  "title": "BuildKit SBOM Attestation",
+  "order": 17,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 45,
+  "tags": ["buildkit", "sbom", "attestation", "supply-chain", "sigstore"],
+  "objective": "Build an image with BuildKit's SBOM and provenance attestations, then prove the attestation is attached by inspecting the OCI index."
+}

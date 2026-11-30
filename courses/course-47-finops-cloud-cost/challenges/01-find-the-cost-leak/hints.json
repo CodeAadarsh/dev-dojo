@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Sort the line_items by monthly_cost_usd descending. The top result by cost should stand out immediately — it costs more than all EC2 compute combined.",
+    "Filter to items where waste_category != 'none', then sort. The orphaned item with the highest cost will show you where to look for the flag.",
+    "Once you identify the resource, inspect its 'tags' field. The flag is stored under a key named 'finops-dojo'. Python: `item['tags']['finops-dojo']`."
+  ]
+}

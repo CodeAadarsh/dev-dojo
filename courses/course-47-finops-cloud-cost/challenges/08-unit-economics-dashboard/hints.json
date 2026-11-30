@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "compute_unit_cost = total_cost_usd / (requests_millions * 1000). For January: $500 / (10 * 1000) = $0.050 per 1000 requests. Verify this matches the pre-computed column in the CSV.",
+    "For regression detection: iterate months starting at index 3, compute avg of the 3 prior months' unit costs (baseline), check if current month's unit cost > baseline * 1.20. The regression shows up in June because observability_cost tripled while requests only grew 10%.",
+    "monthly_waste = (regressed_unit_cost - baseline_unit_cost) × requests_for_regression_month × 1000. For June: (0.080 - 0.050) × 22.0 × 1000 = $660. The factor of 1000 converts from 'per 1000 reqs' to actual dollar waste."
+  ]
+}

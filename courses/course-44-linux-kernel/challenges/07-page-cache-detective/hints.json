@@ -1,0 +1,5 @@
+[
+  "Run free -h inside the container to see the memory breakdown",
+  "Check /proc/meminfo — look at MemAvailable vs MemFree and the Cached: line",
+  "The app PID is in /run/app.pid — check /proc/<pid>/status for RssAnon. The hint file is at /etc/dojo-memory-hint"
+]

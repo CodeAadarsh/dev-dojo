@@ -1,0 +1,5 @@
+[
+  "Start with the GC log. Run `grep -c 'Pause Young' gc.log` to count how many Young GC pauses occurred, then divide by the total time window to get pauses-per-second. Normal G1 targets < 0.5/second.",
+  "For the humongous cause: `grep 'Humongous' gc.log` — look at the GC reason field in parentheses. `(G1 Humongous Allocation)` as the reason means an object too large for Eden triggered the pause. Cross-reference with the heap histogram: which class has a small number of instances but very high total bytes?",
+  "For string churn: `grep 'String' heap-histogram.txt` — a healthy service with millions of String instances and no corresponding long-lived domain objects has a string allocation problem in a hot loop. The fix is usually a `ThreadLocal<StringBuilder>` or switching to parameterised log messages."
+]

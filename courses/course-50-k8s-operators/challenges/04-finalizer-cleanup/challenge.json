@@ -1,0 +1,11 @@
+{
+  "slug": "04-finalizer-cleanup",
+  "title": "Finalizer Cleanup",
+  "order": 4,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 55,
+  "tags": ["finalizer", "deletion", "cleanup", "controller-runtime", "idempotent"],
+  "objective": "Add a finalizer that cleans up an external ConfigMap registry on CR deletion; prove no object gets stuck and cleanup is idempotent."
+}

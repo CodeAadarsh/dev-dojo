@@ -1,0 +1,5 @@
+[
+  "The arithmetic functions are trivial — the challenge is formatPaise. Indian grouping is NOT groups of 3 like Western notation: the rightmost group is 3 digits, all groups above that are 2 digits.",
+  "Implement formatWithIndianGrouping(n: number): string separately. Split the integer part: take the last 3 chars as one group, then iterate leftward in steps of 2. Join with commas.",
+  "For parsePaise: strip '₹' with .replace('₹', ''), strip commas with .replace(/,/g, ''), then Math.round(parseFloat(cleaned) * 100). The paise part in formatPaise needs String(paisePart).padStart(2, '0') so '5' becomes '05'."
+]

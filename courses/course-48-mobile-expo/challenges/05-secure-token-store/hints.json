@@ -1,0 +1,5 @@
+[
+  "Keep the access token in a plain module-level `let` variable — no storage API needed. It's short-lived and should die with the JS runtime.",
+  "For the refresh token, import `* as SecureStore from 'expo-secure-store'` and call `setItemAsync(key, value)`. Pick any key string containing 'token' or 'refresh' — the verifier looks for that substring.",
+  "For `isAccessTokenExpired`: split the JWT on `.`, take index 1, decode with `Buffer.from(parts[1], 'base64').toString()`, parse JSON, then check `payload.exp * 1000 < Date.now()`."
+]

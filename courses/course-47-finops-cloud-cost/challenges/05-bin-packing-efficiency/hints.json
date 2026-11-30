@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Start by computing total CPU (14) and total memory (40 GiB). The minimum number of nodes by CPU is ceil(14/max_cpu_per_node) and by memory is ceil(40/max_mem_per_node). The binding constraint tells you which dimension is limiting.",
+    "Group A pods (1 CPU, 2 GiB each × 8) fill a compute-m node perfectly: 8×1=8 CPU (of 8), 8×2=16 GiB (of 16). This leaves Group B and C for two smaller nodes. Try: memory-m for Group C (memory-heavy), compute-s for the remaining Group B.",
+    "The reference optimal is 3 nodes: compute-m + memory-m + compute-s = $0.384 + $0.252 + $0.192 = $0.828/hr. Any valid allocation costing ≤ $0.953 passes. If 5×compute-s (naive) is your fallback, it costs $0.960 — just above the threshold."
+  ]
+}

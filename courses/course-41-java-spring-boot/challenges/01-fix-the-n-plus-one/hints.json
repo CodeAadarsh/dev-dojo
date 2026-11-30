@@ -1,0 +1,5 @@
+[
+  "Enable SQL logging in `application.properties`: `spring.jpa.show-sql=true` and `spring.jpa.properties.hibernate.format_sql=true`. Run the endpoint and count how many `SELECT` statements fire for 5 orders with line items.",
+  "The fix lives in `OrderRepository`. Spring Data JPA supports two approaches: (1) add `@EntityGraph(attributePaths = {\"lineItems\"})` to override `findAll()`; (2) add a `@Query(\"SELECT o FROM Order o JOIN FETCH o.lineItems\")` method. Both replace N+1 lazy loads with a single JOIN.",
+  "Override the `findAll()` method in your repository: `@EntityGraph(attributePaths = {\"lineItems\"}) @Override List<Order> findAll();` — the `@Override` is required to intercept the inherited JpaRepository method. The EntityGraph tells Hibernate to issue a JOIN at query time rather than lazy-loading on iteration."
+]

@@ -1,0 +1,5 @@
+[
+  "Check cpu.weight in both cgroups: cat /sys/fs/cgroup/dojo-sched-hog/cpu.weight and /dojo-sched-victim/cpu.weight. The ratio is currently 8:1 — that's your starvation.",
+  "Fix the weight by writing a lower value to the hog: echo 100 > /sys/fs/cgroup/dojo-sched-hog/cpu.weight. The verifier requires hog weight <= 200 and ratio <= 2:1.",
+  "Weights are relative — the hog can still burst if the victim is idle. Add a hard cap: echo '50000 100000' > /sys/fs/cgroup/dojo-sched-hog/cpu.max. The verifier requires cpu.max to not be 'max 100000'."
+]

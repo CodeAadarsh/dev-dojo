@@ -1,0 +1,3 @@
+["Each gossip round: for every live node, pick f random other live nodes and exchange membership state. 'Push-pull' means both sides share what they know and update with what they receive.",
+ "Incarnation number: each node has an `incarnation` counter. When a node sees itself marked as SUSPECT, it increments its incarnation and broadcasts (ALIVE, incarnation+1). Receivers accept the ALIVE if the new incarnation > the suspect incarnation.",
+ "Convergence bound: after ceil(log2(N)) rounds with fanout f=3, nearly all nodes should have the information. The +2 buffer accounts for unlucky random sampling. Test with N=16 → bound = 4+2=6 rounds."]

@@ -1,0 +1,11 @@
+{
+  "slug": "19-image-layer-forensics",
+  "title": "Image Layer Forensics",
+  "order": 19,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 50,
+  "estMinutes": 25,
+  "tags": ["layers", "forensics", "docker-save", "security", "secrets"],
+  "objective": "A secret was committed in an early image layer then deleted. It still lives in the layer blob — extract it."
+}

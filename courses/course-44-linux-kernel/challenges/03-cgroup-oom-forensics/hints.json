@@ -1,0 +1,5 @@
+[
+  "Start with: cat /etc/dojo-oom-hint — the investigation path is documented there.",
+  "Inspect the cgroup files: cat /sys/fs/cgroup/dojo-oom-lab/memory.current and memory.max. Then check memory.pressure for PSI stall data.",
+  "The flag is not in the cgroup filesystem itself. The hint mentions a directory where PSI evidence was captured. Look in /root/.dojo/ for the evidence file."
+]

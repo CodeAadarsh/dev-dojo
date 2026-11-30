@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "on_demand_monthly = instances × rate_per_hour × hours_per_month. The rate and instance count are in scenario.json.",
+    "spot_savings_pct = (on_demand - spot) / on_demand × 100. The result is roughly 70% — spot at $0.057/hr vs on-demand at $0.192/hr is a ~70% discount.",
+    "spot_is_appropriate: the workload is stateless, idempotent (job returns to queue on interruption), and jobs complete in 90 seconds — well within the 2-minute interruption warning window. All three conditions favor spot."
+  ]
+}

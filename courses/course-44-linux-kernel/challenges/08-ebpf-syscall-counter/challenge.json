@@ -1,0 +1,11 @@
+{
+  "slug": "08-ebpf-syscall-counter",
+  "title": "eBPF Syscall Counter",
+  "order": 8,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 150,
+  "estMinutes": 60,
+  "tags": ["ebpf", "bpftrace", "syscalls", "observability"],
+  "objective": "Write a bpftrace script that counts execve syscalls per comm over 10 seconds and emits results — verify.sh validates against a known workload."
+}

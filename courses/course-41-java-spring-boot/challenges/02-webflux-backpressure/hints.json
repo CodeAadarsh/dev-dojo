@@ -1,0 +1,5 @@
+[
+  "Reactive Streams backpressure is about demand signalling: a subscriber calls `Subscription.request(n)` to tell the publisher it can handle `n` more items. Without any operator controlling this, `Flux.range` emits as fast as the downstream requests — which may be `Long.MAX_VALUE` (unbounded). The fix is to add an operator that limits how many items are requested upstream at a time.",
+  "Look at the `limitRate` operator in Project Reactor docs. `Flux.limitRate(highTide)` causes the upstream to be requested in batches of `highTide` items, refilling when 75% of the previous batch has been consumed downstream. Add `.limitRate(100)` after the `.map()` call in `EventController.events()`. Alternatively, `onBackpressureBuffer(500)` buffers up to 500 items and applies a drop strategy when the buffer fills.",
+  "The fix is a one-liner: change `return Flux.range(1, 10_000).map(i -> \"event-\" + i);` to `return Flux.range(1, 10_000).map(i -> \"event-\" + i).limitRate(100);`. That is the entire change. `limitRate(100)` tells the upstream to produce at most 100 items per downstream request window, keeping the in-flight count bounded regardless of subscriber speed."
+]

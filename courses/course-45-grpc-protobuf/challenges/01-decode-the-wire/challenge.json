@@ -1,0 +1,11 @@
+{
+  "slug": "01-decode-the-wire",
+  "title": "Decode the Wire: Protobuf by Hand",
+  "order": 1,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 25,
+  "estMinutes": 25,
+  "tags": ["protobuf", "wire-format", "varint", "encoding"],
+  "objective": "Given a raw protobuf byte sequence, decode the field tags, wire types, and values by hand to extract the hidden flag string."
+}

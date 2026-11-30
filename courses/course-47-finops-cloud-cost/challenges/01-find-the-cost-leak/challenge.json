@@ -1,0 +1,11 @@
+{
+  "slug": "01-find-the-cost-leak",
+  "title": "Find the Cost Leak",
+  "order": 1,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 20,
+  "estMinutes": 25,
+  "tags": ["finops", "nat-gateway", "cloud-bill", "cost-analysis"],
+  "objective": "Given a fake AWS-style monthly bill (JSON), identify the single biggest wasteful line item and extract the flag from its resource metadata."
+}

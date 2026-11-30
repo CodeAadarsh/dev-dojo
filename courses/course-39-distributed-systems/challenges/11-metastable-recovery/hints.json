@@ -1,0 +1,3 @@
+["The rate limiter feedback loop: measure error rate every 1s. If error rate > 20%, decrease limit by 10%. If error rate < 5%, increase limit by 5% (up to max). This prevents accepting more than the service can handle while allowing gradual recovery.",
+ "Jitter implementation: `delay = base_delay * (2 ** attempt) * random.uniform(0.5, 1.5)`. The uniform(0.5, 1.5) multiplier spreads retries across a time window instead of all firing at the same time. This breaks the thundering herd.",
+ "The key insight: without jitter, all 1000 clients that got a 429 at t=5s will retry at exactly t=5+delay seconds, creating another spike. With jitter, they spread across [t+delay*0.5, t+delay*1.5], smoothing the retry wave and allowing the rate limiter to absorb it."]

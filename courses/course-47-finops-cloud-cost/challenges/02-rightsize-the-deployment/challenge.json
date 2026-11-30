@@ -1,0 +1,11 @@
+{
+  "slug": "02-rightsize-the-deployment",
+  "title": "Rightsize the Deployment",
+  "order": 2,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 25,
+  "estMinutes": 35,
+  "tags": ["rightsizing", "vpa", "requests", "cpu", "memory", "p99"],
+  "objective": "Given 7 days of pod CPU/memory metrics, write rightsize.py to compute p99+headroom recommendations, then verify against held-out data."
+}

@@ -1,0 +1,3 @@
+["The database slow query at 14:23 looks like the root cause because it's the first thing in the timeline. But check the deployment log — what happened at 14:17? The slow query is a symptom, not the cause.",
+ "Look at the retry configuration of the Orders service. How many retries does it make on a 503? What is the timeout per retry? Multiply those numbers and ask: at 500 req/s arrival, what is the inflight count after 10 seconds of retries?",
+ "The 'contributing factors' are architectural: stateless vs stateful behavior, synchronous vs asynchronous fan-out, presence or absence of circuit breakers. Count how many of the 4 services had no circuit breaker configured at the time of the incident."]

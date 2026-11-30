@@ -1,0 +1,12 @@
+{
+  "id": "course-44-linux-kernel",
+  "slug": "linux-kernel",
+  "title": "Linux Kernel for Engineers",
+  "order": 44,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "22-30 h",
+  "prereqs": ["course-37-docker-internals", "Kubernetes fundamentals", "Linux command line proficiency"],
+  "tags": ["linux", "kernel", "namespaces", "cgroups", "scheduler", "ebpf", "internals", "networking", "memory", "vfs"],
+  "description": "Make Docker and Kubernetes click at the kernel level. Eight deep-dive modules covering syscalls, the CFS/EEVDF scheduler, all eight namespace types, cgroup v2 resource control, virtual memory and page tables, the VFS and OverlayFS, the full netfilter/iptables packet path, and an eBPF observability primer — plus eight hands-on challenges that run inside a privileged Linux container so macOS learners get the full kernel experience."
+}

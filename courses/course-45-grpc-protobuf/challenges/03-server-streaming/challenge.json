@@ -1,0 +1,11 @@
+{
+  "slug": "03-server-streaming",
+  "title": "Server Streaming: Watch Feed",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["grpc", "streaming", "server-streaming", "go"],
+  "objective": "Implement a server-streaming Watch RPC that emits N ordered events and closes cleanly; the verifier asserts ordering, count, and proper stream termination."
+}

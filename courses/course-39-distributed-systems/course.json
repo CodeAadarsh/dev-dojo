@@ -1,0 +1,16 @@
+{
+  "id": "course-39-distributed-systems",
+  "slug": "distributed-systems",
+  "title": "Distributed Systems Fundamentals",
+  "order": 39,
+  "status": "available",
+  "difficulty": "Advanced → Insane",
+  "estHours": "35-45 h",
+  "prereqs": ["course-10 (Backend Engineering)", "course-14 (System Design)", "Python 3.10+"],
+  "tags": [
+    "distributed-systems", "consensus", "raft", "paxos", "cap-theorem",
+    "replication", "clocks", "gossip", "transactions", "streaming",
+    "exactly-once", "fault-tolerance", "architecture"
+  ],
+  "description": "The definitive distributed systems course for engineers targeting SDE-2 at Tier-1 companies. Ten deep modules covering the 8 Fallacies, logical clocks (Lamport, vector, HLC, Spanner TrueTime), CAP/PACELC with real system mappings, Paxos and Raft from first principles with traced failure scenarios, Dynamo-style quorums and anti-entropy, 2PC/Sagas/TCC/Percolator, SWIM gossip, LSM partitioning, Kafka/Flink exactly-once semantics, and debugging metastable production failures. Twelve hands-on challenges: implement vector clocks, build a 5-node Raft, implement Saga compensations, detect gossip convergence, survive a metastable load storm. The hardest course in the dojo."
+}

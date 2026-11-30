@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "compute_savings(C) = sum(min(actual_h, C) for each hour) × od_rate  -  C × ri_rate × 8760. Iterate this for C=1 to max usage, find the C with highest savings.",
+    "The break-even utilization is ri_rate / od_rate = 0.120 / 0.200 = 0.60. Any instance used less than 60% of hours is cheaper on-demand. Count how many hours each 'marginal' instance runs.",
+    "The average usage is about 10 instances, but the optimal commitment is lower. Look at the utilization of the 9th instance specifically: out of 8760 hours, how many have actual >= 9? Divide by 8760 and compare to 0.60."
+  ]
+}

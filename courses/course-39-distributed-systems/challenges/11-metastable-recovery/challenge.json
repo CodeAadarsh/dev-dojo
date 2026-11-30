@@ -1,0 +1,11 @@
+{
+  "slug": "11-metastable-recovery",
+  "title": "Metastable Recovery: Load Shedding Under Thundering Herd",
+  "order": 11,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 150,
+  "tags": ["metastability", "load-shedding", "backpressure", "resilience"],
+  "objective": "Implement load shedding and exponential backoff with jitter in a simulated overloaded service; break a thundering herd retry storm and restore 95% throughput within 30 simulated seconds."
+}

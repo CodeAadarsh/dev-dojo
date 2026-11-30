@@ -1,0 +1,11 @@
+{
+  "slug": "01-define-a-crd",
+  "title": "Define a CRD",
+  "order": 1,
+  "difficulty": "Easy",
+  "flagType": "verifier",
+  "points": 20,
+  "estMinutes": 25,
+  "tags": ["crd", "kubebuilder", "openapi", "validation"],
+  "objective": "Author a Website CRD with OpenAPI v3 validation; apply it to kind; watch the API server enforce your schema rules before any controller runs."
+}

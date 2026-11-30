@@ -1,0 +1,17 @@
+{
+  "slug": "11-design-a-chat-system",
+  "title": "Design a Chat System (WhatsApp-style)",
+  "order": 13,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 70,
+  "tags": [
+    "chat",
+    "messaging",
+    "websocket",
+    "ordering",
+    "delivery-guarantees"
+  ],
+  "objective": "Design a WhatsApp-style chat system covering delivery guarantees, server-assigned message ordering via sequence IDs, online presence, fan-out to group chats, read receipts, and connection management at scale."
+}

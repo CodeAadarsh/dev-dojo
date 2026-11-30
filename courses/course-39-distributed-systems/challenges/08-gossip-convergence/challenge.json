@@ -1,0 +1,11 @@
+{
+  "slug": "08-gossip-convergence",
+  "title": "Gossip Convergence: SWIM-Style Failure Detection",
+  "order": 8,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 60,
+  "tags": ["gossip", "swim", "failure-detection", "membership"],
+  "objective": "Implement a push-pull gossip protocol that detects node failures and converges state to all live nodes within ceil(log2(N)) + 2 rounds for N up to 64 nodes."
+}

@@ -1,0 +1,12 @@
+{
+  "id": "course-48-mobile-expo",
+  "slug": "mobile-expo",
+  "title": "Mobile with Expo & React Native",
+  "order": 48,
+  "status": "available",
+  "difficulty": "Intermediate → Advanced",
+  "estHours": "18-24 h",
+  "prereqs": ["TypeScript/React fluency", "Next.js App Router experience", "Node 20+", "npm/npx"],
+  "tags": ["mobile", "react-native", "expo", "typescript", "offline-first", "eas"],
+  "description": "Ship a production React Native app using Expo — the explicit 'mobile next' step for a TypeScript/Next.js developer. Covers the new architecture (Fabric/TurboModules/JSI), Expo Router (file-based routing analogous to Next.js App Router), UI + gestures, TanStack Query + expo-sqlite/Drizzle for offline-first data, secure storage, auth (PKCE), push notifications, FlashList performance, and EAS Build/Submit — all grounded in an Indian fintech context (INR as integer paise, UPI, WealthPilot)."
+}

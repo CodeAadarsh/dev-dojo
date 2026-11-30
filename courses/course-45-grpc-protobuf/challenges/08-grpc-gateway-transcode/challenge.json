@@ -1,0 +1,11 @@
+{
+  "slug": "08-grpc-gateway-transcode",
+  "title": "gRPC-Gateway: REST Transcoding",
+  "order": 8,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 45,
+  "tags": ["grpc", "grpc-gateway", "rest", "transcoding", "go"],
+  "objective": "Add grpc-gateway HTTP annotations so GET /v1/items/{id} maps to the GetItem RPC; the verifier calls both the REST and gRPC endpoints and asserts parity."
+}

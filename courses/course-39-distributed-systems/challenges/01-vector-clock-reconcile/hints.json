@@ -1,0 +1,3 @@
+["The vector length must equal `num_nodes`. Your `increment()` changes only `clock[node_index]`, not all slots.",
+ "For `compare()`: A is `before` B iff every slot of A is ≤ the corresponding slot of B AND at least one slot is strictly less. If you can't say A<B or B<A or A==B, it's concurrent.",
+ "For `receive_event(msg_clock)`: do `max()` element-wise first, THEN increment your own slot. The order matters — incrementing before the merge would inflate your slot."]

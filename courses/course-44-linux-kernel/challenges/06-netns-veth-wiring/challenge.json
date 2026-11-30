@@ -1,0 +1,11 @@
+{
+  "slug": "06-netns-veth-wiring",
+  "title": "Netns Veth Wiring",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 50,
+  "tags": ["networking", "namespaces", "veth", "linux"],
+  "objective": "Wire two network namespaces together with a veth pair, assign IPs, and make them ping — the primitive behind every CNI plugin."
+}

@@ -1,0 +1,5 @@
+[
+  "Start with: unshare --mount --pid --net --uts --fork --mount-proc /bin/bash — this gives you all four namespaces at once.",
+  "Before pivot_root, the directory must be a bind-mount. Run: mount --bind /opt/dojo-rootfs /opt/dojo-rootfs — then cd into it.",
+  "For the cgroup: find your unshare bash PID by comparing /proc/*/ns/pid inodes against /proc/1/ns/pid. Write the PID to /sys/fs/cgroup/dojo-container/cgroup.procs, then write '50000 100000' to cpu.max."
+]

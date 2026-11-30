@@ -1,0 +1,5 @@
+[
+  "Start with the dependency: `micrometer-registry-prometheus` in `pom.xml`. Without it, `spring-boot-starter-actuator` registers a `SimpleMeterRegistry`, which does not produce Prometheus text format. The `/actuator/prometheus` endpoint only appears when a `PrometheusMeterRegistry` is on the classpath.",
+  "After adding the dependency, expose the endpoint in `application.properties`: `management.endpoints.web.exposure.include=prometheus,health`. Then add the histogram line: `management.metrics.distribution.percentiles-histogram.http.server.requests=true`. Without the histogram setting, the response will contain `http_server_requests_seconds_count` but not `http_server_requests_seconds_bucket`.",
+  "For the custom counter in `OrderController`: use constructor injection for `MeterRegistry`. Build the counter ONCE in the constructor: `Counter.builder(\"orders_created_total\").tag(\"status\", \"success\").register(meterRegistry)`. Store the returned `Counter` as a field. Call `counter.increment()` inside `createOrder()`. The metric name must be exactly `orders_created_total`."
+]

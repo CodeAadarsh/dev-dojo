@@ -1,0 +1,11 @@
+{
+  "slug": "20-dirty-layer-cache-poison",
+  "title": "Dirty Layer Cache Poison",
+  "order": 20,
+  "difficulty": "Hard",
+  "flagType": "discovery",
+  "points": 100,
+  "estMinutes": 40,
+  "tags": ["layers", "build-args", "secrets", "multi-stage", "dockerfile"],
+  "objective": "A multi-stage build leaks a build-time ARG into the final image. Find where it survives using docker history and layer inspection."
+}

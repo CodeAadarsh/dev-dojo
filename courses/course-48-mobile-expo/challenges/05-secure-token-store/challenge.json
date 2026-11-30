@@ -1,0 +1,11 @@
+{
+  "slug": "05-secure-token-store",
+  "title": "Secure Token Store",
+  "order": 5,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["security", "keychain", "tokens", "expo-secure-store"],
+  "objective": "Implement a token manager that stores refresh tokens in SecureStore and access tokens in memory, asserting no secret is ever written to AsyncStorage."
+}

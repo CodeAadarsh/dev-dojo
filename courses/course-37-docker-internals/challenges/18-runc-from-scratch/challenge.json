@@ -1,0 +1,11 @@
+{
+  "slug": "18-runc-from-scratch",
+  "title": "Runc From Scratch",
+  "order": 18,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 150,
+  "estMinutes": 60,
+  "tags": ["runc", "oci", "container-runtime", "linux", "bundle"],
+  "objective": "Drive runc directly — no dockerd, no containerd — to run a container from a hand-crafted OCI bundle, then prove it ran by reading runc state."
+}

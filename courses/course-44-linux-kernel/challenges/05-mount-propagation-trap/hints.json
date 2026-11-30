@@ -1,0 +1,5 @@
+[
+  "Check /etc/dojo-mount-hint for the scenario description",
+  "cat /proc/self/mountinfo | grep shared — peer groups marked as 'shared:N'",
+  "Find the mount at /opt/shared-vol, it uses MS_SHARED — the flag is at /opt/shared-vol/secret/flag.txt"
+]

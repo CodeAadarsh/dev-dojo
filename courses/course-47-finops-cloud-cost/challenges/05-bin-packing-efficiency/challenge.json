@@ -1,0 +1,11 @@
+{
+  "slug": "05-bin-packing-efficiency",
+  "title": "Bin-Packing Efficiency",
+  "order": 5,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 60,
+  "tags": ["bin-packing", "kubernetes", "scheduling", "cost", "node-selection"],
+  "objective": "Given 20 pods with CPU/memory requests and 3 node types with hourly costs, write packer.py to find a valid allocation that minimizes total hourly node cost."
+}

@@ -1,0 +1,1 @@
+["Use net/url.Parse(website.Spec.URL) to get the scheme, then check u.Scheme == \"https\"", "Use field.Invalid(field.NewPath(\"spec\").Child(\"url\"), website.Spec.URL, \"message\") and wrap in apierrors.NewInvalid for structured error responses", "In ValidateUpdate, validate the NEW object (newObj), not the old one — cast newObj to *Website"]

@@ -1,0 +1,11 @@
+{
+  "slug": "07-page-cache-detective",
+  "title": "Page Cache Detective",
+  "order": 7,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 50,
+  "estMinutes": 30,
+  "tags": ["memory", "page-cache", "linux", "smaps"],
+  "objective": "Distinguish application RSS from page cache using /proc/meminfo and smaps — the flag is hidden where the true RSS is documented."
+}

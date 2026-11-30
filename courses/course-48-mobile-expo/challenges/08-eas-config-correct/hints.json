@@ -1,0 +1,5 @@
+[
+  "Look at the `channel` value inside the `preview` build profile — compare it to the channel name you'd expect for preview OTA updates.",
+  "Count the build profiles: `development`, `preview`... what's missing before you can run `eas build --profile production`?",
+  "The `runtimeVersion` policy `sdkVersion` ties your OTA compatibility to the Expo SDK version. What happens to installed users when you bump the SDK? Look up `appVersion` policy as an alternative."
+]

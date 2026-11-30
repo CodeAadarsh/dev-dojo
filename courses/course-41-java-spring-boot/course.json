@@ -1,0 +1,12 @@
+{
+  "id": "course-41-java-spring-boot",
+  "slug": "java-spring-boot",
+  "title": "Java/Spring Boot at Scale",
+  "order": 41,
+  "status": "available",
+  "difficulty": "Intermediate → Advanced",
+  "estHours": "20-28 h",
+  "prereqs": ["Java 11+", "Maven or Gradle", "Spring Boot basics", "Docker + kind for deploy labs"],
+  "tags": ["java", "spring-boot", "jvm", "webflux", "observability", "resilience4j", "micrometer", "sap"],
+  "description": "JVM production mastery for engineers who already ship Spring Boot services. Skip bean definitions — go deep on JVM memory layout and JIT, WebFlux reactive internals and backpressure, Spring Data N+1 and HikariCP sizing, Resilience4j circuit breakers and bulkheads, Micrometer/OpenTelemetry observability, GC tuning (G1/ZGC/Shenandoah), and lean container builds with layered JARs + jlink. SAP Cloud Foundry deployment context included throughout."
+}

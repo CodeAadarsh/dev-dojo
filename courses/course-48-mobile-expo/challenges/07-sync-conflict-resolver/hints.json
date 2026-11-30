@@ -1,0 +1,5 @@
+[
+  "`resolveLastWriteWins` is one line: `return local.updatedAt > server.updatedAt ? local : server`. Strict `>` naturally handles the tie — equal falls to server.",
+  "For `resolveFieldMerge`, start with `{ ...server }` as the base result. Then iterate over the mergeable fields and override only when `local.fieldTimestamps[field]` exists AND is greater than the server's. Fields with no timestamp on either side keep the server value from the spread — no special branch needed.",
+  "`hasConflict` = `local.updatedAt > base.updatedAt && server.updatedAt > base.updatedAt && local.updatedAt !== server.updatedAt`. The third condition avoids false positives when both sides received the same update."
+]

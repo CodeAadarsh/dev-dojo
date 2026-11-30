@@ -1,0 +1,11 @@
+{
+  "slug": "08-unit-economics-dashboard",
+  "title": "Unit Economics Dashboard",
+  "order": 8,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 45,
+  "estMinutes": 50,
+  "tags": ["unit-economics", "cost-per-request", "finops", "regression", "dashboard"],
+  "objective": "Given 12 months of cost and request-volume data, compute cost-per-1000-requests for each month, identify the month where unit cost regressed significantly, and diagnose why."
+}

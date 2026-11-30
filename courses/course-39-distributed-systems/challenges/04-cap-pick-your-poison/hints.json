@@ -1,0 +1,3 @@
+["CAP's Consistency means linearizability — every read sees the most recent write. This is NOT the same as ACID consistency (data invariants). Confusing them is the most common mistake.",
+ "PACELC: CAP only addresses behavior DURING a partition. PACELC adds the ELC clause: Else (normal ops) choose between Latency and Consistency. A CP system (like etcd) is PC/EC if it also waits for quorum during normal ops.",
+ "For the classification: look at the write quorum and partition behavior. W=1 with continued writes during partition = AP/EL. Waits for majority before returning = CP/EC. W=1 returns immediately in normal ops = EL."]

@@ -1,0 +1,11 @@
+{
+  "slug": "12-production-postmortem",
+  "title": "Production Post-Mortem: Cascading Failure Analysis",
+  "order": 12,
+  "difficulty": "Hard",
+  "flagType": "discovery",
+  "points": 40,
+  "estMinutes": 45,
+  "tags": ["post-mortem", "cascading-failure", "debugging", "production"],
+  "objective": "Read a fictional post-mortem of a 4-service cascade failure; identify the root cause, three contributing factors, and two architectural changes that would prevent recurrence."
+}

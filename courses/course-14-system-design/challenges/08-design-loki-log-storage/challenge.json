@@ -1,0 +1,17 @@
+{
+  "slug": "08-design-loki-log-storage",
+  "title": "Design a Log Store (Grafana Loki-style)",
+  "order": 10,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 75,
+  "tags": [
+    "observability",
+    "loki",
+    "log-storage",
+    "grafana",
+    "cardinality"
+  ],
+  "objective": "Design a Loki-style log storage system: label-based index, chunk storage on object store, the cardinality problem, the query fan-out path, and multi-tier retention — for a 100 GB+/day ingestion pipeline."
+}

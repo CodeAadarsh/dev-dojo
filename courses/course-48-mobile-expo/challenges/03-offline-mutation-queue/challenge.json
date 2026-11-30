@@ -1,0 +1,11 @@
+{
+  "slug": "03-offline-mutation-queue",
+  "title": "Offline Mutation Queue",
+  "order": 3,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 60,
+  "tags": ["offline", "queue", "typescript", "sync"],
+  "objective": "Implement an offline mutation queue that persists operations, flushes in order, deduplicates by idempotency key, and handles failed flushes."
+}

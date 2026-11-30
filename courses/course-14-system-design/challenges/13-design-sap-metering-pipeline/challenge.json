@@ -1,0 +1,17 @@
+{
+  "slug": "13-design-sap-metering-pipeline",
+  "title": "Design a Usage Metering and Billing Pipeline",
+  "order": 15,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 75,
+  "tags": [
+    "billing",
+    "metering",
+    "streaming",
+    "idempotency",
+    "watermarks"
+  ],
+  "objective": "Design a usage-metering pipeline that handles event ingestion at scale, exactly-once aggregation, late events with watermarks, the billing correctness problem, and idempotent hourly roll-ups."
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "09-design-uber-dispatch",
+  "title": "Design a Real-Time Ride Dispatch System (Uber-style)",
+  "order": 11,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 90,
+  "tags": [
+    "geospatial",
+    "real-time",
+    "matching",
+    "distributed-systems",
+    "uber"
+  ],
+  "objective": "Design a real-time ride dispatch system: geospatial indexing with S2/H3/geohash, the supply-demand matching loop, surge pricing triggers, driver state consistency across N nodes, and hotspot handling during demand spikes."
+}

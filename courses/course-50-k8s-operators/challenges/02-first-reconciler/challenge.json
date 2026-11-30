@@ -1,0 +1,11 @@
+{
+  "slug": "02-first-reconciler",
+  "title": "First Reconciler",
+  "order": 2,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 40,
+  "tags": ["reconciler", "controller-runtime", "deployment", "service", "owner-reference"],
+  "objective": "Implement a reconciler that creates a Deployment and Service for every Website CR, with correct owner references; validate with the controller-runtime fake client."
+}

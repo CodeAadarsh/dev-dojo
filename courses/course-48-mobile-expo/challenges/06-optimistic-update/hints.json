@@ -1,0 +1,5 @@
+[
+  "Start `onMutate` by calling `await queryClient.cancelQueries({ queryKey: TRANSACTIONS_QUERY_KEY })` — this stops any in-flight refetch from overwriting your optimistic data immediately after you set it.",
+  "Snapshot before you mutate: `const previousData = queryClient.getQueryData<Transaction[]>(TRANSACTIONS_QUERY_KEY)` then return `{ previousData }`. TanStack passes this object as `context` to `onError` and `onSettled`.",
+  "`onError` just needs one line: `queryClient.setQueryData(TRANSACTIONS_QUERY_KEY, context?.previousData)`. `onSettled` calls `queryClient.invalidateQueries({ queryKey: TRANSACTIONS_QUERY_KEY })` — it fires on both success and failure."
+]

@@ -1,0 +1,11 @@
+{
+  "slug": "08-observability-end-to-end",
+  "title": "Observability End-to-End",
+  "order": 8,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 60,
+  "tags": ["micrometer", "prometheus", "actuator", "observability", "metrics"],
+  "objective": "Add Micrometer Prometheus metrics to a Spring Boot service: expose /actuator/prometheus with HTTP latency percentile histograms and a custom business counter."
+}

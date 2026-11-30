@@ -1,0 +1,11 @@
+{
+  "slug": "06-validating-webhook",
+  "title": "Validating Webhook",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 60,
+  "tags": ["webhook", "admission", "validating", "controller-runtime", "envtest"],
+  "objective": "Implement a validating admission webhook that rejects Website CRs with non-https URLs; test it with controller-runtime's envtest webhook support."
+}

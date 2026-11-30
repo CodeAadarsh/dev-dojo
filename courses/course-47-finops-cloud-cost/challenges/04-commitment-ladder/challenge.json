@@ -1,0 +1,11 @@
+{
+  "slug": "04-commitment-ladder",
+  "title": "Commitment Ladder",
+  "order": 4,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 50,
+  "tags": ["reserved-instances", "savings-plans", "commitments", "finops", "cost-optimization"],
+  "objective": "Given 365 days of hourly instance usage data, write recommend.py to find the optimal Reserved Instance commitment level that maximizes savings without over-committing."
+}

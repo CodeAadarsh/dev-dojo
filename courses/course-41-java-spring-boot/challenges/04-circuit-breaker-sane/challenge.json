@@ -1,0 +1,11 @@
+{
+  "slug": "04-circuit-breaker-sane",
+  "title": "Circuit Breaker Sanity",
+  "order": 4,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 45,
+  "estMinutes": 50,
+  "tags": ["resilience4j", "circuit-breaker", "bulkhead", "timeout"],
+  "objective": "Configure Resilience4j circuit breaker + semaphore bulkhead + timeout so a flaky 2-second downstream causes fast-fails rather than thread exhaustion."
+}

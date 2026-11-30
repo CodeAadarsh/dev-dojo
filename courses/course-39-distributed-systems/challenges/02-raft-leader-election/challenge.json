@@ -1,0 +1,11 @@
+{
+  "slug": "02-raft-leader-election",
+  "title": "Raft: Leader Election",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 90,
+  "tags": ["raft", "consensus", "leader-election", "distributed"],
+  "objective": "Implement RequestVote and election timeout in a 5-node Raft skeleton; your implementation must elect exactly one leader in the presence of randomized partition schedules."
+}

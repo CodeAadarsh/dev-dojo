@@ -1,0 +1,3 @@
+["The race condition is in the check → process → store sequence. Make the entire sequence atomic by holding the store's lock for the duration. The lock in InMemoryIdempotencyStore is re-entrant via context manager.",
+ "Pattern: `with self.store._lock: existing = self._store.get(key); if existing: return existing; ... create charge ...; self._store[key] = result; return result`. Do NOT release the lock between check and store.",
+ "For the concurrent test: 100 threads call charge() with the same key simultaneously. Only one should win the lock and actually charge. The others should all receive the stored result with was_duplicate=True."]

@@ -1,0 +1,11 @@
+{
+  "slug": "03-raft-log-replication",
+  "title": "Raft: Log Replication and Log Matching",
+  "order": 3,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 120,
+  "tags": ["raft", "consensus", "log-replication", "distributed"],
+  "objective": "Build on the leader election skeleton: implement AppendEntries with the log matching property; replicate entries to a quorum and verify no committed entry is ever lost across leader changes."
+}

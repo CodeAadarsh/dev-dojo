@@ -1,0 +1,11 @@
+{
+  "slug": "02-build-a-container-by-hand",
+  "title": "Build a Container by Hand",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 60,
+  "tags": ["namespaces", "cgroups", "pivot_root", "unshare"],
+  "objective": "Using only unshare, mount, pivot_root, and cgroup v2 — build an isolated process with its own mnt+pid+net+uts namespaces and a cpu cgroup limit."
+}

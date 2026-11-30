@@ -1,0 +1,11 @@
+{
+  "slug": "03-transactional-gotcha",
+  "title": "Transactional Self-Invocation",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 30,
+  "tags": ["spring", "transactions", "proxy", "aop"],
+  "objective": "Fix the @Transactional self-invocation bug so that calling a @Transactional(REQUIRES_NEW) method from within the same bean actually creates a new, independent transaction."
+}

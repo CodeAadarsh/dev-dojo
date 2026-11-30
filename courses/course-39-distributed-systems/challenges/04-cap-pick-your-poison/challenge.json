@@ -1,0 +1,11 @@
+{
+  "slug": "04-cap-pick-your-poison",
+  "title": "CAP / PACELC: Pick Your Poison",
+  "order": 4,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 25,
+  "estMinutes": 30,
+  "tags": ["cap", "pacelc", "consistency", "trade-offs"],
+  "objective": "Given three real system descriptions, correctly classify each on the CAP and PACELC grids, then answer 5 scenario questions about consistency tradeoffs."
+}

@@ -1,0 +1,5 @@
+[
+  "The tracepoint is tracepoint:syscalls:sys_enter_execve — it fires on every execve call",
+  "Use @counts[comm] = count() to count by process name. comm is the current process name.",
+  "In the interval:s:10 block, call print(@counts) then exit()"
+]

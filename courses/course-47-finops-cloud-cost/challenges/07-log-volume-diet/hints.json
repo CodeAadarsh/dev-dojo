@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "To extract the level from '[timestamp] LEVEL service — msg': split the line by spaces and check each token against ('DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL'). The level is the second word after the timestamp bracket.",
+    "For deterministic INFO sampling: maintain a counter. Each time you see an INFO line, increment the counter. Keep the line if `counter % 10 == 1` (keeps the 1st, 11th, 21st... INFO line = 10% sample rate).",
+    "The minimum requirement is ≥60% reduction. Dropping only DEBUG lines achieves 60% reduction exactly (600/1000). Sampling INFO additionally gives 78% reduction with more savings. Either approach passes as long as all ERROR and FATAL lines are kept."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "07-saga-choreography",
+  "title": "Saga Choreography: 4-Step Booking with Compensations",
+  "order": 7,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 55,
+  "estMinutes": 90,
+  "tags": ["saga", "transactions", "compensations", "distributed"],
+  "objective": "Build a 4-step booking saga (hotel, flight, car, payment) with correct compensations; every failure scenario must leave the system in a consistent state with no phantom reservations."
+}

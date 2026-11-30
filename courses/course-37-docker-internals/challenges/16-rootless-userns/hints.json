@@ -1,0 +1,1 @@
+["Run: docker exec dojo-userns cat /tmp/userns-pid — the setup script wrote the PID of the user-namespace process there", "cat /proc/<PID>/uid_map shows three columns: uid-inside-namespace, uid-outside-namespace, range-length — look at what uid 0 maps to", "The flag is at /tmp/secret inside the dojo-userns container — read it after you understand the mapping"]

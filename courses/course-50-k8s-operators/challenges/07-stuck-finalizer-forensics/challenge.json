@@ -1,0 +1,11 @@
+{
+  "slug": "07-stuck-finalizer-forensics",
+  "title": "Stuck Finalizer Forensics",
+  "order": 7,
+  "difficulty": "Hard",
+  "flagType": "discovery",
+  "points": 40,
+  "estMinutes": 45,
+  "tags": ["finalizer", "forensics", "debugging", "namespace", "terminating"],
+  "objective": "A namespace is stuck in Terminating because of a bad finalizer on a Website CR. Diagnose the state, find the finalizer string, and determine the correct unblock procedure."
+}

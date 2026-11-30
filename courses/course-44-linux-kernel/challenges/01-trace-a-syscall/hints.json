@@ -1,0 +1,5 @@
+[
+  "Use strace to intercept syscalls. Try: strace /opt/mystery",
+  "Filter to file operations only: strace -e trace=openat /opt/mystery",
+  "Look at the AT_FDCWD openat calls — one path is very unusual. The flag is the path itself, not the file content."
+]

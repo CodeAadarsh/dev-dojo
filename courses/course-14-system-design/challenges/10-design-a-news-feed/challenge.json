@@ -1,0 +1,17 @@
+{
+  "slug": "10-design-a-news-feed",
+  "title": "Design a Social News Feed",
+  "order": 12,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 70,
+  "tags": [
+    "news-feed",
+    "fanout",
+    "social",
+    "caching",
+    "pagination"
+  ],
+  "objective": "Design a social news feed that handles fan-out-on-write vs fan-out-on-read, the celebrity problem, feed ranking, and cursor-based pagination — explaining when each fanout strategy breaks down."
+}

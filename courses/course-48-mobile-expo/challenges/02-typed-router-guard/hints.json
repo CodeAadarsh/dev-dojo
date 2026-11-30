@@ -1,0 +1,5 @@
+[
+  "Three distinct states need three distinct branches: null (loading), true (authenticated), false (unauthenticated). Use === null and === false checks, not just falsy — both null and false are falsy but have different behaviour.",
+  "Call useRouter() from expo-router at the top of the function to get the router instance. When isAuthenticated is false, call router.replace(options.redirectTo ?? '/(auth)/login') and return { isReady: false }.",
+  "Full implementation: const router = useRouter(); if (options.isAuthenticated === null) return { isReady: false }; if (options.isAuthenticated === false) { router.replace(options.redirectTo ?? '/(auth)/login'); return { isReady: false }; } return { isReady: true };"
+]

@@ -1,0 +1,17 @@
+{
+  "slug": "14-design-a-distributed-rate-limiter",
+  "title": "Design a Distributed Rate Limiter",
+  "order": 14,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 75,
+  "tags": [
+    "rate-limiting",
+    "distributed-systems",
+    "redis",
+    "clock-skew",
+    "tradeoffs"
+  ],
+  "objective": "Design a rate limiter that works correctly across N stateless API pods — covering algorithm selection at scale, Redis-based coordination, the local-cache layer trade-off, clock skew impact on window accuracy, and what the system does when Redis is unavailable."
+}

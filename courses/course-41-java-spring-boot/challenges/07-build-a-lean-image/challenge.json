@@ -1,0 +1,11 @@
+{
+  "slug": "07-build-a-lean-image",
+  "title": "Build a Lean Container Image",
+  "order": 7,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 45,
+  "tags": ["docker", "layered-jar", "spring-boot", "containers", "image-size"],
+  "objective": "Reduce a Spring Boot app container image from 420MB to ≤ 180MB using a multi-stage Dockerfile with layered JAR extraction and JRE-only runtime."
+}

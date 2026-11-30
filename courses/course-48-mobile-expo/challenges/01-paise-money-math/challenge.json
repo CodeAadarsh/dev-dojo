@@ -1,0 +1,11 @@
+{
+  "slug": "01-paise-money-math",
+  "title": "Paise Money Math",
+  "order": 1,
+  "difficulty": "Easy",
+  "flagType": "verifier",
+  "points": 20,
+  "estMinutes": 25,
+  "tags": ["typescript", "money", "paise", "india"],
+  "objective": "Implement a money module for INR stored as integer paise that never uses floats, with Indian digit grouping (lakh/crore)."
+}

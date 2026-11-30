@@ -1,0 +1,11 @@
+{
+  "slug": "03-reconcile-drift",
+  "title": "Reconcile Drift",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["reconciler", "drift", "self-healing", "level-triggered", "idempotent"],
+  "objective": "Make the Website reconciler detect and self-heal Deployment replica drift — the core of level-triggered control."
+}

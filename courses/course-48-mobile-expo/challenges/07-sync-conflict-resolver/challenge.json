@@ -1,0 +1,11 @@
+{
+  "slug": "07-sync-conflict-resolver",
+  "title": "Sync Conflict Resolver",
+  "order": 7,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 60,
+  "tags": ["sync", "conflict-resolution", "last-write-wins", "typescript"],
+  "objective": "Implement last-write-wins and field-level merge resolver for syncing local vs server transaction edits."
+}

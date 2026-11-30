@@ -1,0 +1,11 @@
+{
+  "slug": "05-gc-pause-detective",
+  "title": "GC Pause Detective",
+  "order": 5,
+  "difficulty": "Hard",
+  "flagType": "discovery",
+  "points": 40,
+  "estMinutes": 40,
+  "tags": ["gc", "g1gc", "jvm", "performance", "heap-analysis"],
+  "objective": "Analyze a provided GC log and heap dump summary to identify the three root causes of excessive GC pauses in a G1GC Java service."
+}

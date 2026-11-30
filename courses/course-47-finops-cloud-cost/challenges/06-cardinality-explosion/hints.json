@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "series_count for each metric = product of all label cardinalities. In Python: `from math import prod; prod(label['cardinality'] for label in metric['labels'].values())`. Or a simple loop with multiplication.",
+    "To find the offending metric: sort metrics by series_count descending, the first one is the culprit. To find the offending label within it: find the label with the highest cardinality value.",
+    "series_magnitude = int(math.floor(math.log10(total_series))). For 5,040,006 → log10 ≈ 6.70 → floor → 6. The total_series is the sum of all four metric series counts."
+  ]
+}

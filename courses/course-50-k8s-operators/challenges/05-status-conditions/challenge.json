@@ -1,0 +1,11 @@
+{
+  "slug": "05-status-conditions",
+  "title": "Status Conditions",
+  "order": 5,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["status", "conditions", "observedGeneration", "controller-runtime"],
+  "objective": "Implement the standard metav1.Condition pattern on the Website CR with correct observedGeneration; prove conditions reflect reality after a spec change."
+}

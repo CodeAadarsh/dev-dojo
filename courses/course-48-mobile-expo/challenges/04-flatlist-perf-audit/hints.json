@@ -1,0 +1,5 @@
+[
+  "There are exactly 4 bugs. Two are in TransactionList (the outer component), two are in TransactionItem (the row component). Look at props passed to FlatList, and look at the row component definition.",
+  "FlatList bugs: (1) renderItem is an arrow function literal — it creates a new function reference on every parent render; (2) there is no keyExtractor prop — React falls back to index as key. Row component bugs: (3) every style prop is an inline object literal; (4) the component is a plain function, not wrapped in React.memo.",
+  "Fixes: (1) extract renderItem into useCallback([onPress]); (2) add keyExtractor={(item) => item.id}; (3) move all static styles to StyleSheet.create(), use style object references for the data-driven color; (4) wrap TransactionItem in React.memo()."
+]

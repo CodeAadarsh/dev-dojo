@@ -1,0 +1,11 @@
+{
+  "slug": "02-webflux-backpressure",
+  "title": "WebFlux Backpressure",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 45,
+  "tags": ["webflux", "reactor", "backpressure", "reactive"],
+  "objective": "Add backpressure to a reactive Flux endpoint that emits 10,000 events, so a slow subscriber cannot cause OutOfMemoryError or overflow."
+}

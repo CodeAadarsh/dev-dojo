@@ -1,0 +1,11 @@
+{
+  "slug": "02-typed-router-guard",
+  "title": "Typed Router Auth Guard",
+  "order": 2,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["expo-router", "auth", "typescript", "navigation"],
+  "objective": "Implement an auth-gate hook for Expo Router that redirects unauthenticated users, verified by TypeScript compilation and unit tests with a mocked router."
+}

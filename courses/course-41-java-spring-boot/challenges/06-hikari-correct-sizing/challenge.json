@@ -1,0 +1,11 @@
+{
+  "slug": "06-hikari-correct-sizing",
+  "title": "HikariCP Correct Sizing",
+  "order": 6,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 25,
+  "estMinutes": 25,
+  "tags": ["hikaricp", "connection-pool", "performance", "little-s-law"],
+  "objective": "Apply Little's Law and the Wooldridge connection pool formula to compute the correct HikariCP maximumPoolSize for a given workload, then submit the answer to unlock the flag."
+}

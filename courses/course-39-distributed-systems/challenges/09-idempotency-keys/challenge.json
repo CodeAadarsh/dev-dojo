@@ -1,0 +1,11 @@
+{
+  "slug": "09-idempotency-keys",
+  "title": "Idempotency Keys: Exactly-One Side Effect",
+  "order": 9,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 45,
+  "tags": ["idempotency", "exactly-once", "payments", "distributed"],
+  "objective": "Build an idempotent payment endpoint backed by an in-memory store; a stress test that replays the same request 1000 times must produce exactly one debit side-effect."
+}

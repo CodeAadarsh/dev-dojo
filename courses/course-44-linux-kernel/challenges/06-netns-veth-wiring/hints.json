@@ -1,0 +1,5 @@
+[
+  "List existing namespaces with 'ip netns list', then create the veth pair: ip link add veth-alpha type veth peer name veth-beta",
+  "Move each end into its namespace before assigning IPs: ip link set veth-alpha netns dojo-ns-alpha && ip link set veth-beta netns dojo-ns-beta",
+  "Assign IPs with 'ip netns exec dojo-ns-alpha ip addr add 10.44.1.1/24 dev veth-alpha' and bring both interfaces up with 'ip link set <iface> up' before pinging"
+]

@@ -1,0 +1,12 @@
+{
+  "id": "course-47-finops-cloud-cost",
+  "slug": "finops-cloud-cost",
+  "title": "FinOps & Cloud Cost Engineering",
+  "order": 47,
+  "status": "available",
+  "difficulty": "Intermediate → Advanced",
+  "estHours": "12-18 h",
+  "prereqs": ["Kubernetes fundamentals (Courses 1-5)", "Some exposure to a public cloud (AWS/GCP/Azure)", "python3 for challenge verifiers — no packages beyond stdlib"],
+  "tags": ["finops", "cost", "cloud", "kubernetes", "sre", "optimization"],
+  "description": "The cloud bill is an engineering problem. This course covers the full FinOps discipline from first principles: unit economics, cloud pricing anatomy (and the traps), Kubernetes cost allocation, rightsizing with VPA, autoscaling economics, spot and savings-plan strategy, the observability cost explosion (cardinality, log volume, LGTM-stack cost), and showback/chargeback culture. Every module has worked math. Every challenge simulates a real cost leak, budget decision, or efficiency audit — no cloud account required."
+}

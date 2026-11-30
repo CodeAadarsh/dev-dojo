@@ -1,0 +1,11 @@
+{
+  "slug": "21-seccomp-profile-craft",
+  "title": "Seccomp Profile Craft",
+  "order": 21,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 45,
+  "tags": ["seccomp", "syscalls", "security", "linux", "bpf"],
+  "objective": "Write a custom seccomp profile that blocks the unshare syscall (EPERM) while keeping the container functional, then run with --security-opt seccomp=profile.json."
+}

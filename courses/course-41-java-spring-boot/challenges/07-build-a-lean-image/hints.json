@@ -1,0 +1,5 @@
+[
+  "After `mvn package -DskipTests`, run `java -Djarmode=layertools -jar target/*.jar list` to see the four layer names. Each becomes a directory when you run `java -Djarmode=layertools -jar target/*.jar extract --destination /extracted`. Your Stage 2 `COPY` commands need to reference those exact directory names.",
+  "Use `eclipse-temurin:21-jre-alpine` as the Stage 2 base image — not `eclipse-temurin:21-jdk-alpine`. The JRE is the Java Runtime Environment (runs bytecode); the JDK includes the compiler too. The JRE-only Alpine image is roughly 90MB compressed vs 260MB for JDK-Alpine.",
+  "The ENTRYPOINT for an exploded layered JAR is `[\"java\", \"org.springframework.boot.loader.launch.JarLauncher\"]` — not `java -jar app.jar`. The JarLauncher class is in the `spring-boot-loader` layer you copied. It knows how to find classes in the extracted directory layout."
+]

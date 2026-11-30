@@ -1,0 +1,11 @@
+{
+  "slug": "01-fix-the-n-plus-one",
+  "title": "Fix the N+1 Query",
+  "order": 1,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["spring-data", "jpa", "hibernate", "n+1", "entitygraph"],
+  "objective": "Eliminate an N+1 query pattern on Order/LineItem so that fetching 100 orders hits the database exactly twice — once per table."
+}

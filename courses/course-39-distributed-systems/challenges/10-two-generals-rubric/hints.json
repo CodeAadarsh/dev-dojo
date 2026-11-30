@@ -1,0 +1,3 @@
+["The Two Generals problem specifically applies when BOTH parties must SIMULTANEOUSLY act, and neither can proceed unless CERTAIN the other will also act. If only one party needs to commit, it's solvable.",
+ "2PC and Raft DO NOT solve the Two Generals problem — they 'solve' consensus under crash-stop failures with eventual message delivery. The Two Generals problem assumes messages can be lost forever. In practice, networks eventually deliver (or fail definitively).",
+ "The key distinction: 'best effort with compensation' (Saga) is solvable. 'Both parties must simultaneously perform an irreversible action' (classic Two Generals) is not solvable with 100% certainty. Solvable with high probability (retries + idempotency) is good enough for real systems."]

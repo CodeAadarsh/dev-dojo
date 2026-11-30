@@ -1,0 +1,11 @@
+{
+  "slug": "07-log-volume-diet",
+  "title": "Log Volume Diet",
+  "order": 7,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["loki", "logging", "cost", "sampling", "observability"],
+  "objective": "Write a log filter that cuts volume by at least 60% while preserving every ERROR-and-above log line, then verify the results."
+}

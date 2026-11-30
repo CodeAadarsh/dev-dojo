@@ -1,0 +1,11 @@
+{
+  "slug": "06-schema-evolution-safe",
+  "title": "Schema Evolution: Safe vs Breaking",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 45,
+  "tags": ["protobuf", "schema-evolution", "api-design", "breaking-changes"],
+  "objective": "Given an old and proposed new .proto, identify exactly which 3 of 6 candidate changes are breaking; the verifier checks your answers file and unlocks the flag."
+}

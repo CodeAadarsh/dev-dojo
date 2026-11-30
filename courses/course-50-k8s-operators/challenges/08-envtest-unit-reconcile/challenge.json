@@ -1,0 +1,11 @@
+{
+  "slug": "08-envtest-unit-reconcile",
+  "title": "Envtest Unit Reconcile",
+  "order": 8,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 90,
+  "tags": ["envtest", "testing", "reconciler", "controller-runtime", "kubebuilder", "async", "kube-apiserver"],
+  "objective": "Write an envtest-based integration test that creates a Website CR against a real kube-apiserver binary and asserts the reconciler asynchronously produces an owned Deployment with correct replicas."
+}

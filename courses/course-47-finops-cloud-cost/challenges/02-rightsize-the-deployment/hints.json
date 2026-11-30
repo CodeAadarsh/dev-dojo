@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "To compute p99 without numpy: sort the list, then take the value at index `int(0.99 * len(values))`. This is 'floor percentile' and matches how VPA computes its recommendations.",
+    "Collect all cpu_m values across all pods and all hours into one list before sorting — p99 is computed on the aggregate, not per-pod. Same for memory.",
+    "The recommendation.json needs three keys: 'service' (string 'order-processor'), 'cpu_request_m' (integer millicores), 'memory_request_mib' (integer MiB). Write it with json.dump()."
+  ]
+}

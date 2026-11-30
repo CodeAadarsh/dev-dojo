@@ -1,0 +1,3 @@
+["The ring is a sorted list of (position, node_name). Use Python's `bisect` module for O(log N) insertion and lookup. `bisect.bisect_left(ring, (hash_pos, ''))` finds the insertion point.",
+ "Virtual nodes for a node with capacity=2 means 2 × V hash positions on the ring, not 1 × V. Scale the number of virtual nodes by capacity to give higher-capacity nodes proportionally more keys.",
+ "For the wrap-around: if `bisect.bisect_right` returns an index equal to `len(ring)`, the key hashes past the last position on the ring — wrap to `ring[0]` (the first position, clockwise)."]

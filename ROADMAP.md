@@ -12,9 +12,9 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 
 ---
 
-## Status snapshot (2026-11-17)
+## Status snapshot (2026-11-30)
 
-**36 courses live · 243 modules · 241 challenges — the full roadmap plus a Python testing track. 🎉**
+**43 courses live · 326 modules · 330 challenges — +7 new deep courses, +10 course-14 challenges, +6 course-37 challenges.**
 
 | # | Course | Modules | Challenges | State |
 |---|--------|:---:|:---:|-------|
@@ -31,7 +31,7 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 | 11 | Generative AI: RAG & Applied AI | 6 | 6 | ✅ |
 | 12 | Python Flask in Production | 6 | 6 | ✅ |
 | 13 | DSA for Tier-1 Interviews | 6 | 8 | ✅ |
-| 14 | System Design: SDE-2 → SDE-3 | 6 | 8 | ✅ |
+| 14 | System Design: SDE-2 → SDE-3 | 6 | 16 | ✅ |
 | 15 | FastAPI in Production | 6 | 11 | ✅ |
 | 16 | Security & Authentication | 6 | 6 | ✅ |
 | 17 | The LGTM Stack, Operated | 6 | 6 | ✅ |
@@ -54,6 +54,15 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 | 34 | Managed Kubernetes (EKS·GKE·AKS) | 7 | 6 | ✅ |
 | 35 | The SDE-2 Interview Loop | 7 | 6 | ✅ |
 | 36 | Testing in Python (zero→advanced) | 8 | 7 | ✅ |
+| 37 | Docker Internals & Mastery | 11 | 21 | ✅ |
+| 38 | Red Team / Blue Team Cloud-Native Security | 12 | 15 | ✅ |
+| 39 | Distributed Systems Engineering | 10 | 12 | ✅ |
+| 40 | Java / Spring Boot at Scale | 8 | 8 | ✅ |
+| 41 | Linux Kernel for Engineers | 8 | 8 | ✅ |
+| 42 | gRPC, Protobuf & API Design | 7 | 8 | ✅ |
+| 43 | FinOps & Cloud Cost Engineering | 7 | 8 | ✅ |
+| 44 | Mobile Engineering (Expo / React Native) | 8 | 8 | ✅ |
+| 45 | Kubernetes Operators Deep Dive | 8 | 8 | ✅ |
 
 ---
 
@@ -70,7 +79,7 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 | # | Course | Difficulty | Est. | Verifier | Scope |
 |---|--------|-----------|------|----------|-------|
 | 13 | **DSA for Tier-1 Interviews** ✅ | Int → Adv | 25–40 h | local (pytest) | the 15 patterns (two-pointers, sliding window, heaps, graphs, DP…), timed drills, complexity analysis; each challenge is a judged problem |
-| 14 | **System Design (SDE-2 → SDE-3)** ✅ | Advanced | 18–24 h | local / discovery | design a URL shortener, feed, rate limiter, chat, payment ledger; rubric self-checks + capacity math |
+| 14 | **System Design (SDE-2 → SDE-3)** ✅ | Advanced | 18–24 h | local / discovery | design a URL shortener, feed, rate limiter, chat, payment ledger, Loki log store, Uber dispatch, news feed, chat, TSDB, SAP metering, distributed rate limiter; rubric self-checks + capacity math |
 | 15 | **The SDE-2 Interview Loop** | Int → Adv | 10–14 h | discovery | coding + design + behavioral prep, company-specific (Grafana, Uber, Atlassian, Razorpay…), negotiation |
 
 ## Milestone 2 — Cloud, IaC & delivery

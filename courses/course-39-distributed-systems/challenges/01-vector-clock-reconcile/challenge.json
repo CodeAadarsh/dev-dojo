@@ -1,0 +1,11 @@
+{
+  "slug": "01-vector-clock-reconcile",
+  "title": "Vector Clocks: Merge Concurrent Updates",
+  "order": 1,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 45,
+  "tags": ["clocks", "causality", "vector-clocks", "concurrency"],
+  "objective": "Implement a correct vector clock with merge, comparison, and concurrent-write reconciliation so a Dynamo-style KV store produces consistent replicas."
+}

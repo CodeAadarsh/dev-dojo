@@ -1,0 +1,17 @@
+{
+  "slug": "12-design-a-metrics-tsdb",
+  "title": "Design a Time-Series Metrics Store (Prometheus/Mimir-style)",
+  "order": 14,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 75,
+  "tags": [
+    "prometheus",
+    "tsdb",
+    "compression",
+    "observability",
+    "mimir"
+  ],
+  "objective": "Design a Prometheus-compatible time-series database: the data model, Gorilla delta-of-delta + XOR compression, the ingest path, downsampling, the query engine, and cardinality limits."
+}

@@ -1,0 +1,3 @@
+["The dual-write problem: if you write to the ledger table and then publish an event, a crash between the two leaves the system in an inconsistent state. The fix must be atomic — search for the 'transactional outbox' pattern.",
+ "Double-entry accounting means every payment creates exactly two ledger rows: one DEBIT (payer's account) and one CREDIT (merchant's account). The sum of all amounts must equal zero. Store amounts as int64 paise — 1 INR = 100 paise — never as float.",
+ "The outbox pattern: write both the ledger_entry AND an outbox_event row inside a single ACID database transaction. A relay process polls outbox_events and publishes to Kafka, then marks them delivered. This makes the DB the single source of truth — there is no dual-write."]

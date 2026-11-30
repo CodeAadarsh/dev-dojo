@@ -1,0 +1,11 @@
+{
+  "slug": "08-eas-config-correct",
+  "title": "EAS Configuration Audit",
+  "order": 8,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 25,
+  "estMinutes": 25,
+  "tags": ["eas", "build", "ota", "configuration"],
+  "objective": "Identify 3 misconfigurations in a broken eas.json + app.config.ts: wrong channels, missing prod profile, OTA runtime-version mismatch."
+}

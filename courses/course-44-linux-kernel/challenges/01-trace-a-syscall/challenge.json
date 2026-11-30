@@ -1,0 +1,11 @@
+{
+  "slug": "01-trace-a-syscall",
+  "title": "Trace a Syscall",
+  "order": 1,
+  "difficulty": "Easy",
+  "flagType": "discovery",
+  "points": 25,
+  "estMinutes": 20,
+  "tags": ["syscalls", "strace", "linux"],
+  "objective": "Use strace to discover which secret file path a mystery binary tries to open — the path name contains the flag."
+}

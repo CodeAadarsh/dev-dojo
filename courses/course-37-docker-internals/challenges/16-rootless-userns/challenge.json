@@ -1,0 +1,11 @@
+{
+  "slug": "16-rootless-userns",
+  "title": "Rootless Userns",
+  "order": 16,
+  "difficulty": "Hard",
+  "flagType": "discovery",
+  "points": 100,
+  "estMinutes": 45,
+  "tags": ["user-namespaces", "rootless", "uid-map", "linux", "security"],
+  "objective": "Prove that 'root' inside a user namespace maps to an unprivileged host UID — and retrieve the flag hidden by that mapping."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "07-bidi-chat",
+  "title": "Bidirectional Streaming: Chat Echo",
+  "order": 7,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 60,
+  "tags": ["grpc", "bidi-streaming", "concurrency", "go"],
+  "objective": "Implement a bidi-streaming chat echo with proper concurrent send/recv goroutines; the verifier runs two clients concurrently and asserts message fan-out and clean shutdown."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "06-hlc-causality",
+  "title": "Hybrid Logical Clock: Causality Under Drift",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 75,
+  "tags": ["hlc", "clocks", "causality", "time"],
+  "objective": "Implement a Hybrid Logical Clock that correctly tracks causality through send/receive events even when physical clocks have deliberate 500ms drift between nodes."
+}

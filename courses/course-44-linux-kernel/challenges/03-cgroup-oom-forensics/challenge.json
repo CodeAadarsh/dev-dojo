@@ -1,0 +1,11 @@
+{
+  "slug": "03-cgroup-oom-forensics",
+  "title": "Cgroup OOM Forensics",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 50,
+  "estMinutes": 30,
+  "tags": ["cgroups", "oom", "memory", "psi"],
+  "objective": "Inspect cgroup v2 memory files and PSI stall data to diagnose an OOM situation — the flag is hidden where PSI evidence is stored."
+}

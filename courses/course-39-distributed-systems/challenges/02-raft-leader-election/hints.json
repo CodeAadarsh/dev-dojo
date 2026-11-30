@@ -1,0 +1,3 @@
+["When a node receives RequestVote with a higher term, update currentTerm, revert to Follower, and clear votedFor BEFORE evaluating the vote grant conditions.",
+ "The log up-to-dateness check: compare last_log_term first. Only if last_log_term is equal do you compare last_log_index. A candidate with a higher lastLogTerm always wins the log comparison regardless of index.",
+ "A Leader that receives any RPC with term > currentTerm must immediately step down to Follower. A Follower that times out must increment currentTerm before sending RequestVote. Never reuse a term number."]

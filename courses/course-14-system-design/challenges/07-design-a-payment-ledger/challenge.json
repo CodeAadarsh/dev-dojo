@@ -1,0 +1,17 @@
+{
+  "slug": "07-design-a-payment-ledger",
+  "title": "Design a Payment Ledger (Razorpay/PhonePe-style)",
+  "order": 9,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 75,
+  "tags": [
+    "payments",
+    "idempotency",
+    "ledger",
+    "fintech",
+    "consistency"
+  ],
+  "objective": "Design a double-entry payment ledger that handles idempotent payment capture, exactly-once debits in INR paise, UPI webhook fan-out, dual-write atomicity, and a reconciliation path that guarantees no money is lost."
+}

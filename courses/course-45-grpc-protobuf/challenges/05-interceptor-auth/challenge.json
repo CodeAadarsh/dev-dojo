@@ -1,0 +1,11 @@
+{
+  "slug": "05-interceptor-auth",
+  "title": "Unary Interceptor: Bearer Token Auth",
+  "order": 5,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 35,
+  "tags": ["grpc", "interceptors", "auth", "metadata", "go"],
+  "objective": "Add a server-side unary interceptor that enforces a bearer token in gRPC metadata; unauthenticated calls must return UNAUTHENTICATED, valid calls must pass through."
+}

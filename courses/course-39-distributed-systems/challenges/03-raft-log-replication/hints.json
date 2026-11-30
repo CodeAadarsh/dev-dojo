@@ -1,0 +1,3 @@
+["The consistency check (step 2): check that log[prevLogIndex].term == prevLogTerm. If prevLogIndex == -1, skip the check (empty log baseline). If prevLogIndex >= len(log), also reject.",
+ "When deleting conflicting entries (step 3): truncate log at the first conflict. `log = log[:conflict_index]`. Then append the new entries. The truncation must happen before appending.",
+ "On the leader side: commitIndex advances when a quorum of matchIndex[i] >= N for some index N in the CURRENT term. Use `sorted(matchIndex.values())[quorum_size - 1]` as the potential new commitIndex — but only commit if `log[N].term == currentTerm`."]

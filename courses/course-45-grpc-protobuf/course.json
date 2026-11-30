@@ -1,0 +1,12 @@
+{
+  "id": "course-45-grpc-protobuf",
+  "slug": "grpc-protobuf",
+  "title": "gRPC, Protobuf & API Design",
+  "order": 45,
+  "status": "available",
+  "difficulty": "Intermediate → Advanced",
+  "estHours": "16-22 h",
+  "prereqs": ["Go toolchain 1.21+", "Familiarity with HTTP and REST APIs", "Course 22 (Go Cloud-Native) recommended", "Course 7 (Networking & Mesh) for the final module"],
+  "tags": ["grpc", "protobuf", "api-design", "http2", "go", "microservices"],
+  "description": "Go from protobuf's binary wire format to production-grade gRPC: decode varint by hand, map RPCs to HTTP/2 streams, implement all four streaming modes, build interceptor chains for auth/tracing/deadlines, design resource-oriented APIs with proper versioning and error models, and run gRPC through Envoy/Istio. The pitch throughout is expert — the same path Google took from Stubby to open-source gRPC, now carrying ~10^10 RPCs/second at scale."
+}

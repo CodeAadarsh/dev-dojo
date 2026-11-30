@@ -1,0 +1,11 @@
+{
+  "slug": "02-first-grpc-service",
+  "title": "First gRPC Service: Unary Echo",
+  "order": 2,
+  "difficulty": "Easy",
+  "flagType": "verifier",
+  "points": 20,
+  "estMinutes": 25,
+  "tags": ["grpc", "unary", "go", "protobuf"],
+  "objective": "Implement a unary EchoService from a provided .proto; the verifier calls it with edge cases and checks the response contract."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "10-two-generals-rubric",
+  "title": "Two Generals: Solvable vs Fundamentally Impossible",
+  "order": 10,
+  "difficulty": "Easy",
+  "flagType": "discovery",
+  "points": 15,
+  "estMinutes": 20,
+  "tags": ["two-generals", "impossibility", "coordination", "theory"],
+  "objective": "Given 5 coordination scenarios, correctly classify each as solvable with standard distributed protocols or fundamentally impossible due to the Two Generals problem."
+}

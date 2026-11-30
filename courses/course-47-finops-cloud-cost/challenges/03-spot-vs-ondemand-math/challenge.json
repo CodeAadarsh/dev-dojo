@@ -1,0 +1,11 @@
+{
+  "slug": "03-spot-vs-ondemand-math",
+  "title": "Spot vs On-Demand Math",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 20,
+  "estMinutes": 25,
+  "tags": ["spot", "on-demand", "cost", "finops", "savings"],
+  "objective": "Given a workload profile and pricing data, determine whether spot instances save money and compute the expected savings percentage."
+}

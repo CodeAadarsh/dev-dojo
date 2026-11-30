@@ -1,0 +1,11 @@
+{
+  "slug": "05-consistent-hash-ring",
+  "title": "Consistent Hash Ring with Virtual Nodes",
+  "order": 5,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 45,
+  "tags": ["consistent-hashing", "partitioning", "virtual-nodes", "distribution"],
+  "objective": "Implement a consistent hash ring with virtual nodes; demonstrate O(1/N) key movement when adding/removing nodes and < 10% load imbalance across nodes."
+}

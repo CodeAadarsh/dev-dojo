@@ -1,0 +1,11 @@
+{
+  "slug": "05-mount-propagation-trap",
+  "title": "Mount Propagation Trap",
+  "order": 5,
+  "difficulty": "Hard",
+  "flagType": "discovery",
+  "points": 100,
+  "estMinutes": 45,
+  "tags": ["mounts", "vfs", "namespaces", "propagation"],
+  "objective": "Diagnose why a bind mount isn't visible in a child mount namespace — read /proc/self/mountinfo to find the propagation mode — the flag is on the shared mount."
+}

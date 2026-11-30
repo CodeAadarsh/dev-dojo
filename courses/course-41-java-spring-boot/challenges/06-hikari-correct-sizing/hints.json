@@ -1,0 +1,5 @@
+[
+  "Start with Little's Law: N = λ × W. What is λ (requests per second)? What is W (service time in seconds, not milliseconds)?",
+  "Little's Law gives N = 500 × 0.020 = 10. That is the base number. Add 10–20% headroom for burst tolerance. Then check: does your result exceed the Wooldridge ceiling of (8×2)+4?",
+  "The correct answer is 12 (10 from Little's Law + 2 for 20% headroom). The Wooldridge ceiling is 20 — your answer should be well below it. Submit with `./submit-answer.sh 12`."
+]

@@ -1,0 +1,31 @@
+{
+  "id": "course-50-k8s-operators",
+  "slug": "k8s-operators",
+  "title": "Kubernetes Operators Deep",
+  "order": 50,
+  "status": "available",
+  "difficulty": "Advanced → Insane",
+  "estHours": "20-28 h",
+  "prereqs": [
+    "course-22 Go for Cloud-Native",
+    "kubebuilder CLI (v3.14+)",
+    "controller-gen (bundled with kubebuilder)",
+    "kind + kubectl",
+    "Go 1.22+",
+    "Courses 1, 5, 9 for Kubernetes internals context"
+  ],
+  "tags": [
+    "kubernetes",
+    "operators",
+    "controllers",
+    "crd",
+    "go",
+    "kubebuilder",
+    "webhooks",
+    "controller-runtime",
+    "finalizers",
+    "admission",
+    "envtest"
+  ],
+  "description": "Go from competent K8s user to operator author. Eight modules drill every layer: the controller-pattern and reconcile loop from first principles; CRD authoring with OpenAPI v3 validation; controller-runtime internals (SharedIndexInformer, work queue, cache coherence traps); writing production-grade reconcilers with SetControllerReference and server-side apply; finalizer lifecycle including the namespace-wedging deadlock; the standard Conditions pattern with observedGeneration; validating and mutating admission webhooks with cert-manager wiring; and operating operators in production (leader election, RBAC least-privilege, envtest, OLM). Eight challenges validate each layer against a live kind cluster or envtest API server. Build on course-22 Go for Cloud-Native."
+}

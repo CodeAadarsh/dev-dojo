@@ -1,0 +1,11 @@
+{
+  "slug": "06-cardinality-explosion",
+  "title": "Cardinality Explosion",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 45,
+  "tags": ["prometheus", "cardinality", "observability", "cost", "metrics"],
+  "objective": "Given 4 Prometheus metric definitions with label cardinalities, identify the label causing cardinality explosion, compute total series counts, and determine the order of magnitude."
+}
