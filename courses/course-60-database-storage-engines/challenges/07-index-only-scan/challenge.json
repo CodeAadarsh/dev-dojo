@@ -1,0 +1,1 @@
+{"slug":"07-index-only-scan","title":"Index-Only Scan","order":7,"difficulty":"Hard","flagType":"verifier","points":100,"estMinutes":40,"tags":["index","covering-index","postgres","query-plan","kubernetes"],"objective":"Create a covering index that enables PostgreSQL to serve a query via an IndexOnlyScan, eliminating all heap page fetches for the query."}

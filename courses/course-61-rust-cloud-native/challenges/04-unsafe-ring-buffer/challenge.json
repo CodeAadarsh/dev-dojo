@@ -1,0 +1,11 @@
+{
+  "slug": "04-unsafe-ring-buffer",
+  "title": "Unsafe Ring Buffer",
+  "order": 4,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 90,
+  "tags": ["rust", "unsafe", "miri", "ring-buffer", "raw-pointers"],
+  "objective": "Complete a lock-free ring buffer implementation using unsafe Rust and make it pass both cargo test and cargo miri test."
+}

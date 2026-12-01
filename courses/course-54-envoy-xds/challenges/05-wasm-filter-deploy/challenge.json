@@ -1,0 +1,11 @@
+{
+  "slug": "05-wasm-filter-deploy",
+  "title": "WASM Filter: Deploy Path Logger",
+  "order": 5,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 60,
+  "tags": ["wasm", "proxy-wasm", "filter", "envoy", "tinygo"],
+  "objective": "Build a proxy-wasm filter (using provided Go source + Makefile) that logs the request path, deploy it to Envoy via a ConfigMap volume mount, and verify via /stats."
+}

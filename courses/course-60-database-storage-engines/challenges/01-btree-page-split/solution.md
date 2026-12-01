@@ -1,0 +1,1 @@
+{"answer":"split_at_insert=5\nsplit_key=3","explanation":"With ORDER=5, a node holds max 4 keys. The 5th insert (key=5) overflows the root leaf (which now has 5 keys: [1,2,3,4,5]) and triggers a split. The median index is len//2 = 2, so key=3 is promoted to the new root. Left leaf: [1,2], Right leaf: [3,4,5]. The split_log records (5, 3)."}

@@ -1,0 +1,11 @@
+{
+  "slug": "06-composition-revision-upgrade",
+  "title": "Composition Revision Upgrade: Safe Rollout",
+  "order": 6,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 45,
+  "tags": ["crossplane", "composition-revision", "upgrade", "platform-engineering"],
+  "objective": "setup.sh deploys a Composition at revision 1 with compositionUpdatePolicy: Manual. Add a new label to the Composition and update the XR to use the new revision. Verify the XR references revision 2."
+}

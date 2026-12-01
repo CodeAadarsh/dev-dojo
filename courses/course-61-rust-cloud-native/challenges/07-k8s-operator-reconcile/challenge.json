@@ -1,0 +1,11 @@
+{
+  "slug": "07-k8s-operator-reconcile",
+  "title": "Kubernetes Operator Reconcile",
+  "order": 7,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 90,
+  "tags": ["rust", "kubernetes", "kube-rs", "operator", "crd", "configmap"],
+  "objective": "Deploy a CRD, write a kube-rs controller that reconciles it by creating a ConfigMap, and verify the ConfigMap exists when a CRD instance is applied."
+}

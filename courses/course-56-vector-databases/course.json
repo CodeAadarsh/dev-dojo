@@ -1,0 +1,12 @@
+{
+  "id": "course-56-vector-databases",
+  "slug": "vector-databases",
+  "title": "Vector Databases & Semantic Search",
+  "order": 56,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "20–28 h",
+  "prereqs": ["Python 3.10+", "Basic SQL", "Docker / kind", "Familiarity with LLMs and embeddings"],
+  "tags": ["ai", "vector-db", "embeddings", "rag", "semantic-search"],
+  "description": "Go deep on the machinery that powers retrieval-augmented generation and semantic search: from the mathematics of embedding spaces and ANN index algorithms (HNSW, IVF-PQ, LSH) through hands-on operation of pgvector, Qdrant, and Weaviate, to production concerns — hybrid BM25+dense retrieval with RRF fusion, chunking strategies that maximise retrieval quality, embedding cache design, multi-tenancy, StatefulSet deployments on Kubernetes, and snapshot-based backup/restore. Eight progressive challenges take you from tuning HNSW recall parameters in pure Python to operating live vector databases inside kind clusters."
+}

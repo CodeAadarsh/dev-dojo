@@ -1,0 +1,11 @@
+{
+  "slug": "07-function-go-templating",
+  "title": "Conditional Resource with function-go-templating",
+  "order": 7,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 55,
+  "tags": ["crossplane", "function-go-templating", "composition-functions", "conditional"],
+  "objective": "Replace a static Composition step with function-go-templating to conditionally create an extra ConfigMap only when the claim's spec.enableDebug is true. Verify the extra resource exists only when the flag is set."
+}

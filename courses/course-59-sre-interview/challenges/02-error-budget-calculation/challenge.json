@@ -1,0 +1,1 @@
+{"slug":"02-error-budget-calculation","title":"Error Budget Calculation","order":2,"difficulty":"Medium","flagType":"verifier","points":100,"estMinutes":40,"tags":["error-budget","slo","python","calculation","local"],"objective":"Write a Python script that reads a 30-day availability CSV log and calculates the remaining error budget percentage."}

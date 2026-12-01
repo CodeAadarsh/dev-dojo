@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "Split sentences with: re.split(r'(?<=[.!?])\\s+', text.strip())",
+    "Use SentenceTransformer('all-MiniLM-L6-v2') with normalize_embeddings=True to get unit-normalised vectors.",
+    "Cosine similarity of two unit-normalised vectors a and b = float(np.dot(a, b)).",
+    "Accumulate sentences into 'current'; when similarity < threshold AND len(' '.join(current)) >= min_chars: append current as a chunk and start a new current with [sentences[i]] (the last sentence from the old chunk as overlap).",
+    "The document is ~25 sections with ~5 sentences each. With threshold=0.70 and min_chars=100 you should get 30-80 chunks."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "For ORDER=5, what is the maximum number of keys a single node can hold before it must split?",
+    "Run `python3 ~/.kube-dojo-work/database-storage-engines/01-btree-page-split/btree.py` and observe the output directly.",
+    "The split happens on the Nth insert — count how many keys are in the node when the split is triggered, then check the simulator's split_log output.",
+    "The promoted (split) key in a B+Tree leaf split is the first key of the right child — look at the `_split_leaf` method in btree.py."
+  ]
+}

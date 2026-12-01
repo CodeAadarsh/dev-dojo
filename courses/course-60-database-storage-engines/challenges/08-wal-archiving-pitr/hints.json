@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "The target time is saved to `~/.kube-dojo-work/database-storage-engines/08-wal-archiving-pitr/target_time.txt` by setup.sh.",
+    "To start PITR, PostgreSQL needs two things: a `recovery.signal` file in PGDATA (signals recovery mode) and `recovery_target_time` + `restore_command` in postgresql.conf.",
+    "After adding the config and restarting the deployment, check the pod logs for 'recovery stopping before commit' or 'pausing at the end of recovery' messages.",
+    "If the pod restarts but all 150 rows are present, the recovery_target_time may be after both batches. If 0 rows, the timestamp is before all inserts. Use the exact timestamp from target_time.txt."
+  ]
+}

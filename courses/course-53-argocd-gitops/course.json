@@ -1,0 +1,17 @@
+{
+  "id": "course-53-argocd-gitops",
+  "slug": "argocd-gitops",
+  "title": "ArgoCD & GitOps at Scale",
+  "order": 53,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "18-24 h",
+  "prereqs": [
+    "kind + kubectl (kind-dojo cluster)",
+    "Courses 1, 5, 9 for Kubernetes internals context",
+    "Familiarity with Helm or Kustomize",
+    "Git fundamentals (branching, commits, remotes)"
+  ],
+  "tags": ["gitops", "argocd", "cd", "kubernetes", "fleet", "applicationset", "sealed-secrets", "dex", "rbac", "sync-waves"],
+  "description": "ArgoCD at the depth that matters in production: not how to click the UI, but how the reconciliation loop works under sharding, how ApplicationSets template a fleet of hundreds of clusters from a single manifest, and why sync waves and resource hooks are the difference between a clean rollout and a 3am page. Eight modules drill every architectural layer — from the CNCF GitOps principles and the pull-model reconciler, through App-of-Apps bootstrap, AppProject multitenancy, Sealed Secrets and External Secrets Operator, to fleet-scale shard tuning and notification pipelines. Eight hands-on challenges against a live kind cluster validate each layer: fixing a drifted Application, locking down an AppProject, generating a fleet with the cluster generator, enforcing resource ordering with wave annotations, rotating a Sealed Secret, wiring notifications, decoding a Dex OIDC config, and writing a custom Lua health check. Prerequisites: kind-dojo cluster running, courses 1/5/9 for K8s internals."
+}

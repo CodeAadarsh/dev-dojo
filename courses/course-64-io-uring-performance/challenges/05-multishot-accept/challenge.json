@@ -1,0 +1,11 @@
+{
+  "slug": "05-multishot-accept",
+  "title": "Multishot Accept: One SQE, Many Connections",
+  "order": 5,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 60,
+  "tags": ["io-uring", "multishot-accept", "networking", "linux", "advanced"],
+  "objective": "Implement an HTTP server using IORING_OP_ACCEPT with the IORING_ACCEPT_MULTISHOT flag. The server must accept and respond to 5 sequential connections without re-submitting the accept SQE between them. The verifier tests this with curl."
+}

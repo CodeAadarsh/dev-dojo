@@ -1,0 +1,11 @@
+{
+  "slug": "03-applicationset-cluster-gen",
+  "title": "ApplicationSet — Cluster Generator",
+  "order": 3,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 35,
+  "tags": ["argocd", "applicationset", "cluster-generator", "fleet", "gitops"],
+  "objective": "Create an ApplicationSet using the cluster generator that automatically generates one Application per registered cluster with a specific label. Understand how ArgoCD maps cluster Secrets to ApplicationSet parameters."
+}

@@ -1,0 +1,1 @@
+{"slug":"06-toil-automation-script","title":"Toil Automation Script","order":6,"difficulty":"Medium","flagType":"verifier","points":100,"estMinutes":30,"tags":["toil","automation","kubectl","bash","labels"],"objective":"Write a bash script that automates label rotation on 50 pods in a namespace, eliminating a recurring manual SRE task."}

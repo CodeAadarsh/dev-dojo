@@ -1,0 +1,11 @@
+{
+  "slug": "05-sealed-secret-rotation",
+  "title": "Sealed Secret Rotation",
+  "order": 5,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 80,
+  "estMinutes": 40,
+  "tags": ["argocd", "sealed-secrets", "secrets", "kubeseal", "encryption", "gitops"],
+  "objective": "Install the Sealed Secrets controller, seal a Kubernetes Secret containing a database password using kubeseal, apply the resulting SealedSecret to the cluster, and verify the controller decrypts it into a native Kubernetes Secret."
+}

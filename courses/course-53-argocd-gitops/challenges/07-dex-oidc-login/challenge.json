@@ -1,0 +1,11 @@
+{
+  "slug": "07-dex-oidc-login",
+  "title": "Dex OIDC Discovery",
+  "order": 7,
+  "difficulty": "Medium",
+  "flagType": "discovery",
+  "points": 30,
+  "estMinutes": 20,
+  "tags": ["argocd", "dex", "oidc", "sso", "auth", "configmap"],
+  "objective": "ArgoCD's Dex OIDC configuration is embedded in the argocd-cm ConfigMap as a multi-line YAML field. Navigate the ArgoCD system ConfigMaps, understand the Dex static connector structure, and retrieve the flag hidden within the configuration."
+}

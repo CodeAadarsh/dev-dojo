@@ -1,0 +1,11 @@
+{
+  "slug": "04-sqpoll-syscall-reduction",
+  "title": "SQPOLL: Syscall-Free I/O Submission",
+  "order": 4,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 75,
+  "estMinutes": 45,
+  "tags": ["io-uring", "sqpoll", "syscalls", "strace", "linux", "performance"],
+  "objective": "Configure io_uring with IORING_SETUP_SQPOLL inside a privileged Docker container, run a read loop, and verify via strace that io_uring_enter is called 0 times for submission — only for CQE waiting."
+}

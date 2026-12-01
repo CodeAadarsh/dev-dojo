@@ -1,0 +1,11 @@
+{
+  "slug": "07-gateway-api-httproute",
+  "title": "Gateway API: HTTPRoute with Two Backends",
+  "order": 7,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 45,
+  "tags": ["gateway-api", "httproute", "envoy-gateway", "kubernetes", "networking"],
+  "objective": "Install Envoy Gateway, create a Gateway + HTTPRoute routing /api to one backend and /web to another, and verify HTTPRoute status conditions are Accepted=True."
+}

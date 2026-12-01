@@ -1,0 +1,12 @@
+{
+  "id": "course-61-rust-cloud-native",
+  "slug": "rust-cloud-native",
+  "title": "Rust for Cloud-Native Engineering",
+  "order": 61,
+  "status": "available",
+  "difficulty": "Advanced",
+  "estHours": "30–40 h",
+  "prereqs": ["Proficiency in Go or Java", "Basic Kubernetes and kubectl", "Comfort with the command line and cargo"],
+  "tags": ["rust", "systems", "async", "cloud-native", "wasm", "grpc", "kubernetes", "unsafe", "tokio", "tonic"],
+  "description": "A ground-up systems engineering course for SDEs who already know Go or Java and want to reach expert-level Rust. Nine modules progress from ownership and lifetime internals through async/Tokio runtime mechanics, structured error handling, allocator profiling, unsafe Rust and FFI, WASM/WASI compilation, Kubernetes operators with kube-rs, gRPC bidirectional streaming with tonic, and memory-safety auditing with Miri. Eight hands-on challenges demand working Rust code — from fixing broken lifetime annotations and completing a lock-free ring buffer that must pass cargo miri test, to wiring a full tonic bidi-stream integration test and writing a kube-rs controller that reconciles a custom resource into a ConfigMap. Every challenge ships a complete Cargo scaffold with failing tests; you make them pass."
+}

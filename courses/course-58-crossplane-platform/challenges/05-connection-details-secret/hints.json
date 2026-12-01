@@ -1,0 +1,5 @@
+[
+  "Connection details only flow through keys declared in `spec.connectionSecretKeys` on the XRD. If the Secret is created but the `endpoint` key is missing, check that the XRD lists `endpoint` in `connectionSecretKeys`. The XRD was created by setup.sh — run `kubectl get xrd xdojodbs.platform.dojo.io -o jsonpath='{.spec.connectionSecretKeys}'` to confirm.",
+  "The `writeConnectionSecretToRef` on the claim specifies the destination Secret name in the claim's namespace. Without it, Crossplane still creates a Secret but names it after the XR with a generated suffix. The verify.sh checks for the specific name `my-db-conn`, so the claim must include `spec.writeConnectionSecretToRef.name: my-db-conn`.",
+  "If the claim is Synced=True but the Secret still doesn't appear, check if the XR has connection details: `kubectl get xdojodbs.platform.dojo.io -o jsonpath='{.status.connectionDetails}'`. If empty, the Composition's connectionDetails block syntax is likely wrong — it must be nested under the composed resource entry, not at the pipeline step level."
+]

@@ -1,0 +1,11 @@
+{
+  "slug": "05-connection-details-secret",
+  "title": "Expose Connection Details as a Kubernetes Secret",
+  "order": 5,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 50,
+  "tags": ["crossplane", "connection-details", "xrd", "composition", "secrets"],
+  "objective": "Create a Composition that surfaces a connection detail (endpoint URL) as a Kubernetes Secret in the claim namespace. Verify the Secret exists with the correct key and value."
+}

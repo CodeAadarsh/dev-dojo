@@ -1,0 +1,5 @@
+[
+  "With `compositionUpdatePolicy: Manual`, the XR will NOT automatically use the new revision even after you update the Composition. You must explicitly patch `spec.compositionRevisionRef.name` on the XR itself — not on the claim. The claim's `spec.compositionRevisionRef` is a request; the XR's is what the controller actually uses.",
+  "To list revisions sorted by creation time and pick the newest: `kubectl get compositionrevision -l crossplane.io/composition-name=xdojoapps-revtest --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}'`. The `-1` index selects the last item in the sorted list.",
+  "Every change to a Composition (spec OR metadata like annotations) creates a new revision. The revision number is in `spec.revision` on the CompositionRevision object. If you accidentally created multiple revisions during testing, the verify.sh checks that the XR uses a revision with spec.revision >= 2 AND the annotation dojo/version=v2."
+]

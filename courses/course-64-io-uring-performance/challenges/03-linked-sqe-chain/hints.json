@@ -1,0 +1,5 @@
+[
+  "IOSQE_IO_LINK must be set on sqe1 (the read), NOT on sqe2 (the write). The flag on sqe1 means 'sqe2 depends on me'. sqe2 has no flags (it ends the chain).",
+  "Prepare BOTH SQEs before calling io_uring_submit. Getting sqe1 and sqe2 from the ring with io_uring_get_sqe is fine; the SQEs are not submitted until io_uring_submit is called.",
+  "Two CQEs arrive — one for the read and one for the write. Use io_uring_sqe_set_data64(sqe, tag) to tag them and io_uring_cqe_get_data64(cqe) to identify which is which. Call io_uring_wait_cqe twice."
+]

@@ -1,0 +1,1 @@
+{"slug":"06-buffer-pool-hit-rate","title":"Buffer Pool Hit Rate","order":6,"difficulty":"Medium","flagType":"verifier","points":75,"estMinutes":35,"tags":["buffer-pool","shared-buffers","postgres","kubernetes","tuning"],"objective":"Tune PostgreSQL's shared_buffers and effective_cache_size to achieve a buffer hit rate above 99% for a read-heavy workload."}

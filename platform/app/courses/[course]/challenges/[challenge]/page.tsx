@@ -8,6 +8,7 @@ import { DifficultyBadge, Pill } from '@/components/ui';
 import { FlagForm } from '@/components/FlagForm';
 import { CommandBlock } from '@/components/CommandBlock';
 import { Reveal } from '@/components/Reveal';
+import { LabTerminal } from '@/components/LabTerminal';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,6 +114,20 @@ export default async function ChallengePage({
         <div className="glass rounded-2xl p-6">
           <FlagForm courseId={ch.courseId} challengeId={key} solved={solved} />
         </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-ink" style={{ fontFamily: 'var(--font-display)' }}>
+          Lab Terminal
+        </h2>
+        <Reveal label="Open Lab Terminal">
+          <div className="space-y-4">
+            <p className="text-sm" style={{ color: 'var(--color-dim)' }}>
+              Terminal runs inside a Docker container with kubectl, kind, and all tools pre-installed.
+            </p>
+            <LabTerminal />
+          </div>
+        </Reveal>
       </section>
 
       {hints.length > 0 && (

@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "Use urllib.request (Python stdlib) inside the pod — no third-party packages available.",
+    "POST to http://localhost:6333/collections/corpus/points/search with a JSON body.",
+    "The filter body is: {\"must\": [{\"key\": \"category\", \"match\": {\"value\": \"production\"}}]}",
+    "Write the result count to /tmp/qdrant_count.txt: open('/tmp/qdrant_count.txt','w').write(str(len(hits)))",
+    "Copy and run: kubectl cp filter_search.py dojo-qdrant/qdrant-0:/tmp/filter_search.py && kubectl -n dojo-qdrant exec qdrant-0 -- python3 /tmp/filter_search.py"
+  ]
+}

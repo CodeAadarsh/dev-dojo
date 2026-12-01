@@ -1,0 +1,1 @@
+{"slug":"03-postmortem-timeline","title":"Postmortem Timeline Reconstruction","order":3,"difficulty":"Medium","flagType":"discovery","points":100,"estMinutes":35,"tags":["postmortem","incident","timeline","root-cause","local"],"objective":"Reconstruct an incident timeline from a mock log file to find the exact timestamp of root cause discovery where the flag is embedded."}

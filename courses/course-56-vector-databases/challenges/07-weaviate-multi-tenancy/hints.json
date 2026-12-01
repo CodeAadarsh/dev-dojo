@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "Port-forward first: kubectl -n dojo-weaviate port-forward svc/weaviate 8080:80 &",
+    "Create the class with: curl -X POST http://localhost:8080/v1/schema -H 'Content-Type: application/json' -d '{\"class\":\"Article\",\"multiTenancyConfig\":{\"enabled\":true}}'",
+    "Add tenants with: curl -X POST http://localhost:8080/v1/schema/Article/tenants -H 'Content-Type: application/json' -d '[{\"name\":\"tenant-alpha\"},{\"name\":\"tenant-beta\"},{\"name\":\"tenant-gamma\"}]'",
+    "List tenants to verify: curl http://localhost:8080/v1/schema/Article/tenants",
+    "If you created Article without multiTenancyConfig, delete it first: curl -X DELETE http://localhost:8080/v1/schema/Article"
+  ]
+}

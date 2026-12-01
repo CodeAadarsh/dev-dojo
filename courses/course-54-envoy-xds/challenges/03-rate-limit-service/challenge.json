@@ -1,0 +1,11 @@
+{
+  "slug": "03-rate-limit-service",
+  "title": "Global Rate Limit: 10 req/min",
+  "order": 3,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 100,
+  "estMinutes": 60,
+  "tags": ["rate-limit", "ratelimit-service", "descriptor", "redis", "429"],
+  "objective": "Wire Envoy's HTTP rate limit filter to the envoyproxy/ratelimit service with a 10 req/min descriptor; prove the 11th request in the same minute returns 429."
+}

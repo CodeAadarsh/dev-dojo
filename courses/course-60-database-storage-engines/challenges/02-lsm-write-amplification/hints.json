@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "Run `python3 ~/.kube-dojo-work/database-storage-engines/02-lsm-write-amplification/lsm_driver.py` — the WA is printed at the end.",
+    "Write amplification = storage_bytes / app_bytes. The driver prints both values directly.",
+    "The random seed is fixed (42), so the driver produces the same output every run.",
+    "Round to exactly one decimal place: e.g., `write_amplification=4.3` not `write_amplification=4.25`."
+  ]
+}

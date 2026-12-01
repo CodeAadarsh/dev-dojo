@@ -1,0 +1,11 @@
+{
+  "slug": "06-argocd-notifications",
+  "title": "ArgoCD Notifications",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 50,
+  "estMinutes": 30,
+  "tags": ["argocd", "notifications", "slack", "webhook", "monitoring", "alerting"],
+  "objective": "Configure ArgoCD Notifications to trigger a Slack-compatible webhook alert when an Application sync fails. Write the trigger condition, the message template, and wire a fake webhook service. Understand the notifications configmap structure."
+}

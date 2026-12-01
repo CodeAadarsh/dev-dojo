@@ -1,0 +1,6 @@
+[
+  "In reconcile: get `Api::<ConfigMap>::namespaced(ctx.client.clone(), &ns)`. Build a ConfigMap with `metadata.name = greeter's name`, `metadata.namespace = ns`, and `data = {\"greeting\": \"Hello, <spec.name>!\"}`. Apply with `cms.patch(&name, &PatchParams::apply(\"greeter-controller\"), &Patch::Apply(&cm)).await?`.",
+  "The `Patch::Apply` variant uses server-side apply — it merges your fields with what already exists. It is idempotent and safe to call on every reconcile. Do NOT use `Patch::Merge` for new resources as it requires the resource to exist first.",
+  "To run the controller: `cargo run` from the project directory. Keep it running in one terminal and run `bash verify.sh` in another. The controller watches for Greeter events and reconciles them in real time.",
+  "If you get 'no matches for kind Greeter': the CRD was not applied. Re-run setup.sh. If `cargo run` panics with 'no default client': make sure your KUBECONFIG or `~/.kube/config` points to a running cluster."
+]

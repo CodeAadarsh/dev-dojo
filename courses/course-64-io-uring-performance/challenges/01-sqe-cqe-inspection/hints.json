@@ -1,0 +1,5 @@
+[
+  "Start by reading the liburing header: grep -r 'io_uring_get_probe' /usr/include/liburing.h — it shows the exact function signature and what it returns.",
+  "The probe's last_op field tells you the highest opcode number to check. Loop from 0 to probe->last_op inclusive, calling io_uring_opcode_supported(probe, op) for each.",
+  "IORING_OP_READ is opcode 22 (defined in <linux/io_uring.h>). After running your program, verify: grep 'SUPPORTED: 22' /output/probe.txt"
+]

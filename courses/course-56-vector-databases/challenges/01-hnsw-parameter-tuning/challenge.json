@@ -1,0 +1,11 @@
+{
+  "slug": "01-hnsw-parameter-tuning",
+  "title": "HNSW Parameter Tuning for 95% Recall",
+  "order": 1,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 45,
+  "tags": ["hnsw", "ann", "recall", "hnswlib", "python"],
+  "objective": "A synthetic dataset of 10,000 1536-dimensional vectors has been seeded in your work directory. The default HNSW index (ef_construction=64, M=8) achieves only ~87% recall@10. Tune ef_construction and M so that recall@10 on the provided 100-query test set reaches at least 0.95. Write your parameters into params.json. The verifier runs the recall test and checks the result."
+}

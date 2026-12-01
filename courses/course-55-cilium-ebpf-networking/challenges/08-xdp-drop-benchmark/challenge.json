@@ -1,0 +1,1 @@
+{"slug":"08-xdp-drop-benchmark","title":"XDP Drop Program Discovery","order":8,"difficulty":"Medium","flagType":"discovery","points":100,"estMinutes":25,"tags":["xdp","ebpf","bpf","networking","packet-drop"],"objective":"Find the flag hidden in a pod annotation after an XDP eBPF program loads and annotates the pod with its benchmark results."}

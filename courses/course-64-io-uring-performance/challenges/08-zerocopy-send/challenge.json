@@ -1,0 +1,11 @@
+{
+  "slug": "08-zerocopy-send",
+  "title": "Zero-Copy Send: IORING_OP_SEND_ZC",
+  "order": 8,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 125,
+  "estMinutes": 70,
+  "tags": ["io-uring", "zerocopy", "send-zc", "linux", "advanced", "networking"],
+  "objective": "Implement IORING_OP_SEND_ZC (zero-copy TCP send) inside a privileged Docker container. The program sends a 1MB buffer via zero-copy, waits for both the send CQE and the notification CQE (IORING_CQE_F_NOTIF), then prints ZC_OK. The verifier skips gracefully if kernel < 6.0 and fails if the program errors on a 6.0+ kernel."
+}

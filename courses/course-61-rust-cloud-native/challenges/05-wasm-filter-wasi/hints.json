@@ -1,0 +1,6 @@
+[
+  "Make sure the wasm32-wasi target is installed: `rustup target add wasm32-wasi`. Then build with `cargo build --target wasm32-wasi --release` — the output goes to target/wasm32-wasi/release/wasm-filter.wasm.",
+  "For the transformation: `line.split_ascii_whitespace()` splits on any whitespace. `.rev()` reverses the iterator. `.collect::<Vec<&str>>()` collects. Then `.join(\" \")` and `.to_uppercase()` finish it.",
+  "If the verifier complains about the TODO still being present, make sure you removed the entire comment block and replaced `line.clone()` with the real transformation expression.",
+  "If wasmtime is not installed: `brew install wasmtime` on macOS, or download from https://wasmtime.dev. The verifier passes without it (export check only), but install it to test the functional behavior."
+]

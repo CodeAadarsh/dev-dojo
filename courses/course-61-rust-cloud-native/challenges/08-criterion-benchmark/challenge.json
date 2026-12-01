@@ -1,0 +1,11 @@
+{
+  "slug": "08-criterion-benchmark",
+  "title": "Criterion Benchmark",
+  "order": 8,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 45,
+  "tags": ["rust", "benchmarking", "criterion", "performance", "sorting"],
+  "objective": "Write a Criterion benchmark that measures both sorting implementations and proves which is faster for pre-sorted input."
+}

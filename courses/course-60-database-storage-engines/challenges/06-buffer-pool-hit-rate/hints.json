@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "The table has 100,000 rows at ~80 bytes/row = ~8 MB. shared_buffers=16MB should be enough — but check if Postgres actually started with the new config: `SHOW shared_buffers;`",
+    "After editing the ConfigMap, you must restart the deployment: `kubectl rollout restart deployment/postgres-buf -n dojo-buffer-pool`. Postgres does not hot-reload shared_buffers.",
+    "Hit rate is measured after the warm-up read. Run a full table scan first to populate the buffer pool, then check pg_stat_database.",
+    "If hit rate is still below 99%, run `SELECT pg_stat_reset();` to clear old stats, then run the workload again and re-check."
+  ]
+}

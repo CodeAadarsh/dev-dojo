@@ -1,0 +1,11 @@
+{
+  "slug": "03-qdrant-payload-filter",
+  "title": "Qdrant Payload-Filtered Search",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 40,
+  "estMinutes": 30,
+  "tags": ["qdrant", "payload-filter", "kubernetes", "kind"],
+  "objective": "Qdrant is running in the dojo-qdrant namespace with a 'corpus' collection seeded with 1000 vectors, each tagged with a 'category' payload field. Write a Python script that performs a filtered search returning only vectors where category='production', with a result count between 5 and 20. kubectl cp the script into the qdrant pod and run it. The script writes its result count to a ConfigMap. The verifier checks the ConfigMap."
+}

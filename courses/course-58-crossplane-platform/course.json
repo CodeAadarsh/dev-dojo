@@ -1,0 +1,10 @@
+{
+  "id": "course-58-crossplane-platform",
+  "slug": "crossplane-platform",
+  "title": "Crossplane & Platform APIs",
+  "order": 58,
+  "status": "available",
+  "difficulty": "Advanced",
+  "tags": ["crossplane", "platform-engineering", "kubernetes", "iac", "compositions"],
+  "description": "Master Crossplane as the control plane backbone for internal developer platforms. You will design and ship production-grade composite resources — writing XRDs, Compositions, and patch-and-transform pipelines that abstract raw infrastructure behind clean, versioned APIs. The course progresses from core Crossplane architecture through provider-kubernetes and provider-helm, into the composition function pipeline (function-go-templating, custom functions), and culminates in a full golden-path Database XRD that exposes connection details as Kubernetes Secrets. Every concept is grounded in real IDP patterns: self-service abstractions, XRD versioning, migration strategies, and the feedback flywheel that makes platform engineering sustainable at scale."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "02-pgvector-ivfflat-index",
+  "title": "pgvector IVFFlat Index on Embeddings Column",
+  "order": 2,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 60,
+  "estMinutes": 40,
+  "tags": ["pgvector", "postgresql", "ivfflat", "kubernetes", "kind"],
+  "objective": "A PostgreSQL 16 pod with pgvector is running in the dojo-pgvector namespace. The vectordb database has a 'documents' table with an 'embedding vector(384)' column loaded with 5000 rows, but no index — queries are full scans. Create an IVFFlat index (cosine ops) with an appropriate lists count, then verify the index exists via the verifier."
+}

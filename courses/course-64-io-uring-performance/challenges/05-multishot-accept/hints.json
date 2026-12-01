@@ -1,0 +1,5 @@
+[
+  "io_uring_prep_multishot_accept(sqe, listen_fd, NULL, NULL, 0) — the NULL, NULL means do not fill in client address. This is fine for a simple server. The function sets IORING_ACCEPT_MULTISHOT internally.",
+  "Check IORING_CQE_F_MORE in every accept CQE's flags field. If set, the multishot SQE is still armed — do NOT re-submit. If not set, the accept has ended (error or fd closed) — re-submit if you want to continue accepting.",
+  "The event loop must handle three CQE types: REQ_ACCEPT (spawn recv), REQ_RECV (spawn send), REQ_SEND (close fd, increment served counter). The served counter should only increment in REQ_SEND, not REQ_ACCEPT."
+]

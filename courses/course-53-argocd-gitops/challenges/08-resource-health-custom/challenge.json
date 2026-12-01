@@ -1,0 +1,11 @@
+{
+  "slug": "08-resource-health-custom",
+  "title": "Custom Resource Health Check",
+  "order": 8,
+  "difficulty": "Insane",
+  "flagType": "verifier",
+  "points": 80,
+  "estMinutes": 45,
+  "tags": ["argocd", "health-checks", "lua", "crd", "configmap", "custom-resource"],
+  "objective": "ArgoCD defaults all unknown CRD types to Healthy. Write a Lua health check script for a custom DojoApp CRD that maps the .status.phase field to ArgoCD health statuses, and register it in argocd-cm. ArgoCD will use your script on the next reconcile cycle."
+}

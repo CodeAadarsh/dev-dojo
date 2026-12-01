@@ -1,0 +1,11 @@
+{
+  "slug": "08-platform-golden-path",
+  "title": "Golden Path Database XRD: Full Platform API",
+  "order": 8,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 50,
+  "tags": ["crossplane", "xrd", "golden-path", "platform-engineering", "connection-details"],
+  "objective": "Build a complete Database XRD that provisions a ConfigMap and a Secret representing a DB, exposes connection details, and verifies the claim is Ready with all three resources present."
+}

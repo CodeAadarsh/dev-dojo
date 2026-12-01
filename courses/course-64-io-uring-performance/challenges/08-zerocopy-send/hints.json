@@ -1,0 +1,5 @@
+[
+  "IORING_OP_SEND_ZC requires kernel 6.0+. The scaffold already checks this via io_uring_get_probe_ring and prints SKIP if not available. If your program compiles but exits without output, the probe check is not reached — add the io_uring_queue_init call first.",
+  "The two-CQE loop: check cqe->flags & IORING_CQE_F_NOTIF to identify the notification CQE. The first CQE (the send) has IORING_CQE_F_MORE set in flags, and its res == bytes sent. Loop until you see the NOTIF CQE.",
+  "io_uring_prep_send_zc(sqe, fd, buf, len, msg_flags, zc_flags) — msg_flags is MSG_* (use 0 for default), zc_flags is IORING_RECVSEND_* (use 0 unless using fixed buffers). The function signature is different from io_uring_prep_send."
+]

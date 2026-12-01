@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "An IndexOnlyScan requires the index to include ALL columns referenced in the SELECT and WHERE clauses. The query selects user_id, event_type, occurred_at — all three must be in the index.",
+    "Create: `CREATE INDEX idx_events_covering ON events(occurred_at, user_id, event_type);` — put the WHERE clause column first (occurred_at) for efficient range filtering.",
+    "Even with a covering index, Postgres won't use IndexOnlyScan on pages not marked all-visible in the visibility map. Run `VACUUM ANALYZE events;` after creating the index.",
+    "If EXPLAIN still shows Index Scan: check that you ran VACUUM ANALYZE *after* creating the covering index, and that the query does not reference metadata (which is not in the index)."
+  ]
+}

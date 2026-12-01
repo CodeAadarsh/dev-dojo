@@ -1,0 +1,9 @@
+{
+  "hints": [
+    "The index syntax is: CREATE INDEX ON documents USING ivfflat (embedding vector_cosine_ops) WITH (lists=N);",
+    "For 5000 rows, sqrt(5000) ≈ 71. Use lists=70 or lists=100.",
+    "If you see 'type vector does not exist': CREATE EXTENSION IF NOT EXISTS vector; first.",
+    "Confirm the index was created: \\d documents (shows indexes at the bottom).",
+    "The index must be built AFTER the 5000 rows are loaded. If you create it on an empty table then load rows, the index will work but clustering will be poor."
+  ]
+}

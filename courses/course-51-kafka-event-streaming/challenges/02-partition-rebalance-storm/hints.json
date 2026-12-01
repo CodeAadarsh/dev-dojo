@@ -1,0 +1,1 @@
+["List all ConfigMaps in the dojo-kafka namespace: kubectl get configmaps -n dojo-kafka", "Look for a ConfigMap with 'incident' or 'postmortem' in the name — it records what happened during the rebalance storm", "Use kubectl get configmap rebalance-incident-postmortem -n dojo-kafka -o jsonpath='{.data.flag}' to extract the flag directly"]

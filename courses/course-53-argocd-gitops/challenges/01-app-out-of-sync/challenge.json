@@ -1,0 +1,11 @@
+{
+  "slug": "01-app-out-of-sync",
+  "title": "App Out of Sync",
+  "order": 1,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 20,
+  "tags": ["argocd", "gitops", "sync", "drift", "reconciliation"],
+  "objective": "An ArgoCD Application has drifted from its Git source after a manual kubectl patch. Detect the drift, understand what changed, and trigger a sync that restores the Application to Synced+Healthy."
+}

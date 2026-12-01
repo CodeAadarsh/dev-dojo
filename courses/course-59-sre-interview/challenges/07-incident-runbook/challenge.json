@@ -1,0 +1,1 @@
+{"slug":"07-incident-runbook","title":"Incident Runbook — Loki PVC Fix","order":7,"difficulty":"Hard","flagType":"verifier","points":150,"estMinutes":50,"tags":["runbook","loki","pvc","incident-response","kubernetes"],"objective":"Fix a broken Loki deployment (missing PVC) and write a runbook.md documenting the diagnosis and fix procedure."}

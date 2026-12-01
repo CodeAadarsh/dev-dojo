@@ -1,0 +1,8 @@
+{
+  "hints": [
+    "Only committed transactions survive a crash. The INSERT without a COMMIT is lost.",
+    "Query `SELECT COUNT(*) FROM events;` after the pod restarts — PostgreSQL automatically ran WAL replay on startup.",
+    "The setup inserted exactly 100 rows with a COMMIT, then started a second transaction with 50 more rows but never committed. How many survive?",
+    "If you see more than 100 rows, the uncommitted transaction was accidentally committed in setup.sh — check the psql -c call carefully."
+  ]
+}

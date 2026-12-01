@@ -1,0 +1,5 @@
+[
+  "After applying the Provider manifest, run `kubectl get provider provider-kubernetes -w` and wait for both INSTALLED and HEALTHY to become True. The image pull alone can take 60+ seconds on a fresh cluster.",
+  "The ProviderConfig must exist before any Object managed resource can be created. The name `in-cluster` is what the verify.sh checks for — if you used a different name, the verifier will fail even if everything else is correct.",
+  "If the Provider stays at HEALTHY=False, check the provider pod's logs: `kubectl logs -n crossplane-system -l pkg.crossplane.io/revision=provider-kubernetes-* --tail=50`. A common cause is the ClusterRoleBinding referencing the wrong ServiceAccount name or namespace."
+]
