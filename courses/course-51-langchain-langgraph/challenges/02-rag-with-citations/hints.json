@@ -1,0 +1,5 @@
+[
+  "`format_docs` is a join over an enumerate: `\"\\n\\n\".join(...)` with `enumerate(docs, start=1)`. For each doc build `f\"[{i}] (source: {d.metadata.get('source', 'unknown')}) {d.page_content}\"`. Using `.get('source', 'unknown')` handles the missing-source case in one shot.",
+  "`build_rag_chain` starts with a dict (a RunnableParallel): `{\"context\": retriever | format_docs, \"question\": RunnablePassthrough()}`. Both branches receive the question string you pass to `.invoke()`. The retriever returns `List[Document]`, which pipes straight into `format_docs`.",
+  "Build the prompt with `ChatPromptTemplate.from_messages([(\"system\", \"Answer the question using ONLY the context. Cite sources as [n].\\n\\nContext:\\n{context}\"), (\"human\", \"{question}\")])`. Then pipe: `the_dict | prompt | model | StrOutputParser()`. The template keys `{context}` and `{question}` must match the dict keys exactly."
+]

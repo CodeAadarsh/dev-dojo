@@ -1,0 +1,5 @@
+[
+  "`route` is a one-liner: `return state[\"category\"]`. The `classify` node already set `category` to `\"billing\"` or `\"general\"`, and those strings must match the keys in the mapping you pass to `add_conditional_edges`.",
+  "In `build_graph`: create `g = StateGraph(State)`, then `g.add_node(\"classify\", classify)` and the same for `\"billing\"`/`billing_node` and `\"general\"`/`general_node`. Entry edge: `g.add_edge(START, \"classify\")`.",
+  "The branch is `g.add_conditional_edges(\"classify\", route, {\"billing\": \"billing\", \"general\": \"general\"})` — the dict maps route()'s return value to a node name. Then `g.add_edge(\"billing\", END)` and `g.add_edge(\"general\", END)`, and finish with `return g.compile()`."
+]

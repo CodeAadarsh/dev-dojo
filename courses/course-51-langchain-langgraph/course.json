@@ -1,0 +1,12 @@
+{
+  "id": "course-51-langchain-langgraph",
+  "slug": "langchain-langgraph",
+  "title": "Building with LangChain & LangGraph",
+  "order": 51,
+  "status": "available",
+  "difficulty": "Intermediate → Advanced",
+  "estHours": "16–22 h",
+  "prereqs": ["Course 11 (GenAI) recommended", "Python 3.10+; pip install langchain-core langgraph pytest", "No API key needed — every challenge uses deterministic fake models"],
+  "tags": ["langchain", "langgraph", "llm", "agents", "rag", "lcel", "state-machines", "human-in-the-loop"],
+  "description": "Build real LLM applications with the LangChain ecosystem, end to end: LangChain core (chat models, prompts, output parsers) composed with LCEL Runnables; retrieval-augmented generation with vector retrievers and grounded citations; tool calling and tool-dispatch agents; then LangGraph for stateful, cyclic agent systems — StateGraph with typed state and reducers, conditional-edge routing, checkpointer-backed persistence and threads, human-in-the-loop interrupts, and multi-agent orchestration — plus tracing and evaluation with LangSmith. Every challenge runs locally and is pytest-judged against fake, deterministic models, so there are no API keys, no network calls, and no flaky tests."
+}

@@ -1,0 +1,5 @@
+[
+  "`build_app` is the same wiring as a normal graph — `StateGraph(State)`, `add_node(\"step\", step)`, `add_edge(START, \"step\")`, `add_edge(\"step\", END)` — with ONE difference: pass the checkpointer to compile: `return g.compile(checkpointer=checkpointer)`.",
+  "`bump` must put the thread_id inside the nested config: `config={\"configurable\": {\"thread_id\": thread_id}}`. A top-level `{\"thread_id\": ...}` is silently ignored and state won't persist. Return `app.invoke({\"count\": 1, \"history\": []}, config=config)`.",
+  "The accumulation is automatic once the checkpointer and thread_id are correct: the `operator.add` reducer merges each invoke's `{\"count\": 1}` into the persisted count before the node runs. You do NOT add manually — if you find yourself computing the total by hand, the checkpointer isn't wired up."
+]

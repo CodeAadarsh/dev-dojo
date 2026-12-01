@@ -1,0 +1,11 @@
+{
+  "slug": "01-lcel-pipeline",
+  "title": "Compose a Chain with LCEL",
+  "order": 1,
+  "difficulty": "Easy",
+  "flagType": "verifier",
+  "points": 20,
+  "estMinutes": 25,
+  "tags": ["langchain", "lcel", "runnables", "output-parsers"],
+  "objective": "Build prompt → model → parser → post-process chains with the LCEL pipe, plus a parallel fan-out, using a deterministic fake chat model."
+}

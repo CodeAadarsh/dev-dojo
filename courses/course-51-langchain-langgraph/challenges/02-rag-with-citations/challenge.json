@@ -1,0 +1,11 @@
+{
+  "slug": "02-rag-with-citations",
+  "title": "Ground Answers with a RAG Chain",
+  "order": 2,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 25,
+  "estMinutes": 35,
+  "tags": ["langchain", "rag", "retrievers", "citations", "lcel"],
+  "objective": "Format retrieved documents into a numbered, source-tagged context block and wire a retriever into an LCEL RAG chain that injects that context into the prompt."
+}

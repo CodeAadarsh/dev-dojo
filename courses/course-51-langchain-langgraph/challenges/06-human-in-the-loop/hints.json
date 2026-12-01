@@ -1,0 +1,5 @@
+[
+  "`review` is three lines. `decision = interrupt({\"question\": \"Approve expense?\", \"amount\": state[\"amount\"]})` — the payload dict is what the caller sees in `out[\"__interrupt__\"][0].value`. Then `status = \"approved\" if decision == \"approve\" else \"rejected\"` and `return {\"status\": status, \"trail\": [\"review\"]}`.",
+  "`build_app` is the same shape as challenge 5: `StateGraph(State)`, nodes `request` and `review`, edges `START -> request -> review -> END`, and crucially `return g.compile(checkpointer=checkpointer)`. Without the checkpointer, `interrupt()` raises at runtime.",
+  "You do NOT handle the pause/resume plumbing — `interrupt()` and `Command(resume=...)` do. On the first invoke, `interrupt()` suspends the node and LangGraph returns a dict with `__interrupt__`. When the caller invokes again with `Command(resume=\"approve\")`, the review node re-runs and this time `interrupt(...)` returns `\"approve\"`, so your `if decision == \"approve\"` branch sets the status."
+]

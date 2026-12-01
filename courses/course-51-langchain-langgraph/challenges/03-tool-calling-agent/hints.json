@@ -1,0 +1,5 @@
+[
+  "The loop is `for _ in range(max_steps):`. Inside: `ai = model.invoke(messages)`, then immediately `messages.append(ai)`. If `not ai.tool_calls:` return `ai.content`. Otherwise dispatch each tool call and `continue` (the for-loop handles that). After the loop, `raise StepBudgetExceeded(...)`.",
+  "Each entry in `ai.tool_calls` is a dict: `tc['name']`, `tc['args']`, `tc['id']`. Dispatch with `tools[tc['name']].invoke(tc['args'])`. Then append `ToolMessage(content=str(result), tool_call_id=tc['id'])`. The `tool_call_id` MUST equal the call's `id` so the model can match the result to its request.",
+  "Guard the unknown-tool case before indexing: `if tc['name'] not in tools: raise ValueError(...)`. Append the `AIMessage` to `messages` BEFORE appending any `ToolMessage` — the test reads `m.calls[1]` and expects to find the fed-back `ToolMessage` there, which only happens if history accumulates correctly across iterations."
+]

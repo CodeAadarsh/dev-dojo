@@ -14,7 +14,7 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 
 ## Status snapshot (2026-11-30)
 
-**43 courses live · 326 modules · 330 challenges — +7 new deep courses, +10 course-14 challenges, +6 course-37 challenges.**
+**46 courses live · 328 modules · 351 challenges — +1 new course: Building with LangChain & LangGraph (6 modules + 6 challenges, all pytest-verified).**
 
 | # | Course | Modules | Challenges | State |
 |---|--------|:---:|:---:|-------|
@@ -63,6 +63,7 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 | 43 | FinOps & Cloud Cost Engineering | 7 | 8 | ✅ |
 | 44 | Mobile Engineering (Expo / React Native) | 8 | 8 | ✅ |
 | 45 | Kubernetes Operators Deep Dive | 8 | 8 | ✅ |
+| 46 | Building with LangChain & LangGraph | 6 | 6 | ✅ |
 
 ---
 
@@ -103,6 +104,7 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 | 20 | **Data Engineering** | Advanced | 18–24 h | local + kind | Kafka deep, Airflow DAGs, batch vs stream, schema/CDC, the lakehouse |
 | 21 | **MLOps** | Adv → Insane | 18–24 h | kind | model serving (KServe), feature stores, vector DBs at scale, pipelines, drift |
 | 22 | **LLMOps & Agentic Systems** | Adv → Insane | 16–22 h | local + kind | builds on course 11: eval pipelines, guardrails at scale, multi-agent orchestration, serving economics |
+| 46 | **Building with LangChain & LangGraph** ✅ | Int → Adv | 16–22 h | local (pytest) | LangChain core (models, prompts, tools, retrievers, LCEL), RAG chains, memory; LangGraph for stateful multi-agent graphs — nodes/edges, conditional routing, checkpointing, human-in-the-loop, durable agents; tracing & eval with LangSmith |
 
 ## Milestone 5 — SRE & security deepening
 
