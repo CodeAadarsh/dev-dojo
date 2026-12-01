@@ -1,0 +1,11 @@
+{
+  "slug": "05-checkpointing-threads",
+  "title": "Persist State with a Checkpointer",
+  "order": 5,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 40,
+  "tags": ["langgraph", "checkpointing", "persistence", "threads", "memory"],
+  "objective": "Compile a graph with a MemorySaver checkpointer and use thread_id so state accumulates across invocations on one thread and stays isolated between threads."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "04-stategraph-routing",
+  "title": "Route with a LangGraph StateGraph",
+  "order": 4,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 40,
+  "tags": ["langgraph", "state-machine", "conditional-edges", "reducers"],
+  "objective": "Build a StateGraph with a classify node, a conditional edge that routes to exactly one of two responder nodes, and an append-reducer trail that proves which path ran."
+}

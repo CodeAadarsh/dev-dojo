@@ -1,0 +1,11 @@
+{
+  "slug": "06-human-in-the-loop",
+  "title": "Pause for Approval with interrupt()",
+  "order": 6,
+  "difficulty": "Hard",
+  "flagType": "verifier",
+  "points": 35,
+  "estMinutes": 45,
+  "tags": ["langgraph", "human-in-the-loop", "interrupt", "checkpointing", "durable-agents"],
+  "objective": "Build a graph whose review node calls interrupt() to pause for a human decision, then resumes with Command(resume=...) to approve or reject — the durable human-in-the-loop pattern."
+}

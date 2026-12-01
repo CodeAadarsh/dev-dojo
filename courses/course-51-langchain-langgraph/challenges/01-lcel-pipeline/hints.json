@@ -1,0 +1,5 @@
+[
+  "`build_pipeline` is a single expression: `prompt | model | StrOutputParser() | RunnableLambda(...)`. Build the prompt with `PromptTemplate.from_template(\"Summarize the following text:\\n\\n{text}\")`. The normalization step is a lambda that takes the parsed string and returns `s.strip().upper()` — wrap it in `RunnableLambda`. Return the whole expression; don't call `.invoke()`.",
+  "For the normalization, `RunnableLambda(lambda s: s.strip().upper())` goes last in the pipe — after `StrOutputParser()`, which is what converts the chat `AIMessage` into the plain string the lambda receives.",
+  "`build_fanout` wraps three branches in `RunnableParallel(summary=..., length=..., original=...)`. Reuse the pipeline: `pipeline = build_pipeline(model)`. Then `summary=pipeline`, `length=pipeline | RunnableLambda(len)`, and `original=RunnablePassthrough()` (which returns the input dict unchanged). All three receive the same `{\"text\": ...}` input."
+]

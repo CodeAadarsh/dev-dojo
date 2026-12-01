@@ -1,0 +1,11 @@
+{
+  "slug": "03-tool-calling-agent",
+  "title": "Drive a Tool-Calling Agent Loop",
+  "order": 3,
+  "difficulty": "Medium",
+  "flagType": "verifier",
+  "points": 30,
+  "estMinutes": 40,
+  "tags": ["langchain", "agents", "tool-calling", "messages"],
+  "objective": "Implement the agent loop: invoke the model, dispatch its tool_calls to tools, feed ToolMessage results back, and enforce a step budget — using scripted tool-calling messages."
+}
