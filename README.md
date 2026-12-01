@@ -1,7 +1,7 @@
 # ⛩ DevDojo
 
-A local-first, **hands-on engineering dojo**: 36 courses spanning Kubernetes,
-databases, backend, security and AI. Browse courses in a web UI, read the guide,
+A local-first, **hands-on engineering dojo**: 60 courses spanning Kubernetes,
+databases, backend, security, AI and more. Browse courses in a web UI, read the guide,
 then do the real work in **your own terminal** — against a disposable `kind`
 cluster, a throwaway Docker Postgres/Redis, or a plain Python project — and
 capture the flag. HTB-style: every challenge ends in a `KUBE{…}` flag you *earn*
@@ -14,11 +14,11 @@ The platform is a pure content **reader**, so courses span any domain — see
 dev-dojo/
 ├── platform/        the web app (Next.js) — courses, guides, flag submission, progress
 ├── labs/bootstrap/  scripts: kind, ArgoCD, ingress, metrics-server, monitoring, local registry
-├── courses/         36 self-contained courses (K8s · backend · data · AI · security · interview)
+├── courses/         60 self-contained courses (K8s · backend · data · AI · security · interview)
 └── CONTENT_SPEC.md  authoring contract   ·   ROADMAP.md  the course plan
 ```
 
-### Courses (36 live)
+### Courses (60 live)
 
 | # | Course | Focus | Verifier |
 |---|--------|-------|----------|
@@ -58,9 +58,11 @@ dev-dojo/
 | 34 | Managed Kubernetes (EKS·GKE·AKS) | cloud K8s, IAM, autoscaling, cost | local (config) |
 | 35 | The SDE-2 Interview Loop | coding, design, behavioral, negotiation | local |
 | 36 | Testing in Python | pytest, fixtures, mocking, TDD, Hypothesis, CI | local |
+| 51 | Building with LangChain & LangGraph | LCEL, RAG, tool agents, StateGraph, checkpointing, human-in-the-loop (fake models, no API key) | local (pytest) |
 
-More courses (DSA, System Design, Terraform, Go, MLOps, …) are planned — see
-[ROADMAP.md](./ROADMAP.md).
+Courses 37–64 (Docker internals, distributed systems, Kafka, OpenTelemetry, ArgoCD,
+Cilium/eBPF, Rust, WebAssembly, io_uring, …) are also live — the full list with
+module and challenge counts is in [ROADMAP.md](./ROADMAP.md).
 
 ## Setup
 
@@ -124,3 +126,9 @@ without leaking answers.
 
 See **[CONTENT_SPEC.md](./CONTENT_SPEC.md)**. Drop a folder in `courses/` with a
 `course.json` and it appears automatically — the platform is just a reader.
+
+## Contributing
+
+PRs welcome. See **[CONTRIBUTING.md](./CONTRIBUTING.md)** for the PR guide and the
+bots that run on every PR (CI build, content validation, changed-content preview
+comment, auto-labels, optional live Vercel preview).

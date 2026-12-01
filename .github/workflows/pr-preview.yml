@@ -1,0 +1,80 @@
+name: PR Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  summary:
+    name: Changed-content preview comment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build summary
+        id: build
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          {
+            echo "<!-- dojo-pr-preview -->"
+            echo "## Preview of changes"
+            echo
+            echo "Commit \`${HEAD::7}\`. Rendered Markdown links open on the PR branch."
+            echo
+            courses=$(git diff --name-only "$BASE" "$HEAD" -- courses | cut -d/ -f2 | sort -u)
+            if [ -z "$courses" ]; then
+              echo "_No course content changed._"
+            else
+              for c in $courses; do
+                echo "### \`$c\`"
+                git diff --name-status "$BASE" "$HEAD" -- "courses/$c" | while read -r s f; do
+                  case "$f" in *.md)
+                    echo "- \`$s\` [$f](https://github.com/$REPO/blob/$HEAD/$f)";;
+                  esac
+                done
+                echo
+              done
+            fi
+            echo "---"
+            echo "Run it locally: \`gh pr checkout ${{ github.event.pull_request.number }} && cd platform && pnpm install && pnpm dev\`"
+          } > comment.md
+      - name: Post sticky comment
+        continue-on-error: true # fork PRs get a read-only token
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: dojo-pr-preview
+          path: comment.md
+
+  vercel-preview:
+    name: Live preview (Vercel)
+    runs-on: ubuntu-latest
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy preview
+        id: deploy
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: |
+          npm i -g vercel@latest
+          vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          vercel build --token="$VERCEL_TOKEN"
+          url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Comment preview URL
+        if: ${{ steps.deploy.outputs.url != '' }}
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: dojo-vercel-preview
+          message: "Live preview: ${{ steps.deploy.outputs.url }}"

@@ -1,0 +1,15 @@
+content:
+  - changed-files:
+      - any-glob-to-any-file: courses/**
+platform:
+  - changed-files:
+      - any-glob-to-any-file: platform/**
+labs:
+  - changed-files:
+      - any-glob-to-any-file: [labs/**, lab/**]
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ["*.md", docs/**]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: .github/**

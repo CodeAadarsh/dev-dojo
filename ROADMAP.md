@@ -12,9 +12,9 @@ lands under `courses/`. See [CONTENT_SPEC.md](./CONTENT_SPEC.md) for the contrac
 
 ---
 
-## Status snapshot (2026-11-30)
+## Status snapshot (2026-12-01)
 
-**59 courses live · 434 modules · 461 challenges — +14 deep courses (51-64) + browser lab terminal feature.**
+**60 courses live · 440 modules · 467 challenges — latest: Building with LangChain & LangGraph (course 51, #1).**
 
 | # | Course | Modules | Challenges | State |
 |---|--------|:---:|:---:|-------|
