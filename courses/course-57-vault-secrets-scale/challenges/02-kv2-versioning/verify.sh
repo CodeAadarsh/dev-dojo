@@ -32,9 +32,13 @@ CURRENT_VER=$(kubectl exec -n "$NAMESPACE" "$VAULT_POD" -- \
 echo "    [OK] current_version: $CURRENT_VER"
 
 # Check version 2 is soft-deleted (deletion_time is non-empty)
+# Use -format=json: the -format=table header changed in Vault 1.16.x and no longer
+# outputs a bare "Versions" line, so awk range matching against it always fails.
+# With JSON output, field-split on '"' gives $4 as the deletion_time value when
+# parsing the "2" version block; empty string means not deleted.
 V2_DELETION=$(kubectl exec -n "$NAMESPACE" "$VAULT_POD" -- \
-  sh -c 'VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=root vault kv metadata get -format=table secret/app/api-config 2>/dev/null' \
-  | awk '/^Versions/,0' | awk 'NR==3{print $4}' || true)
+  sh -c 'VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=root vault kv metadata get -format=json secret/app/api-config 2>/dev/null' \
+  | awk -F'"' '/"2":/{f=1} f && /deletion_time/{print $4; f=0} /"[3-9]":/{f=0}' || true)
 [ -n "$V2_DELETION" ] && [ "$V2_DELETION" != "n/a" ] \
   || fail "Version 2 does not appear to be soft-deleted — run: vault kv delete -versions=2 secret/app/api-config"
 

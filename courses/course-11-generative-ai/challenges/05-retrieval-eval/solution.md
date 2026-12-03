@@ -22,9 +22,9 @@ def retrieve(query_emb: list, corpus_embs: list, k: int) -> list:
     return top_k
 ```
 
-## Why the stub fails (recall@3 = 0.0)
+## Why the stub scores only recall@3 = 0.20
 
-The stub returns `list(range(k))` = `[0, 1, 2]`. The five labeled queries have relevant documents at indices `[6, 4, 7, 1, 5]`. None of those indices appear in `[0, 1, 2]`, so every query is a miss and recall@3 = 0/5 = 0.0.
+The stub returns `list(range(k))` = `[0, 1, 2]`. The five labeled queries have relevant documents at indices `[6, 4, 7, 1, 5]`. Four of those indices (6, 4, 7, 5) are outside `[0, 1, 2]`, so those queries are misses. Query 3 has relevant_id=1, which IS in `[0, 1, 2]`, giving one hit: recall@3 = 1/5 = 0.20.
 
 ## Why dot product alone would also fail on this dataset
 

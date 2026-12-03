@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # setup.sh for 01-xds-cluster-discovery
-# Deploys Envoy with a static cluster config + a go-control-plane xDS server + a backend echo-server.
+# Deploys Envoy with a STATIC cluster config + a pre-mounted file-based EDS snapshot + a backend echo-server.
+# Learner converts eds_cluster from STATIC to EDS using the mounted endpoint file.
 # Idempotent — safe to re-run.
 set -euo pipefail
 
 NS="dojo-envoy"
-ECHO_IMAGE="hashicorp/http-echo:0.2.3"
-ENVOY_IMAGE="envoyproxy/envoy:v1.30.1"
 
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 
@@ -45,54 +44,29 @@ spec:
       targetPort: 8080
 EOF
 
-# ── xDS server (go-control-plane snapshot server) ───────────────────────────
-# We use a minimal go-control-plane server compiled into the envoyproxy image
-# that serves a hardcoded EDS assignment for "eds_cluster".
+# ── EDS endpoint snapshot (file-based ClusterLoadAssignment) ─────────────────
+# Envoy reads this file once eds_cluster is converted to type: EDS.
+# The file is pre-mounted at /etc/envoy/eds.yaml inside the Envoy pod.
 kubectl apply -n "$NS" -f - <<'EOF'
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: xds-server
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: xds-server
-  template:
-    metadata:
-      labels:
-        app: xds-server
-    spec:
-      serviceAccountName: default
-      containers:
-        - name: xds
-          image: envoyproxy/go-control-plane:v0.12.0
-          args:
-            - --port=18000
-            - --nodeID=envoy-node-1
-          env:
-            - name: POD_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          ports:
-            - containerPort: 18000
-              name: xds-grpc
----
 apiVersion: v1
-kind: Service
+kind: ConfigMap
 metadata:
-  name: xds-server
-spec:
-  selector:
-    app: xds-server
-  ports:
-    - port: 18000
-      targetPort: 18000
-      name: xds-grpc
+  name: envoy-eds-data
+data:
+  eds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.config.endpoint.v3.ClusterLoadAssignment
+        cluster_name: eds_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: echo-backend
+                      port_value: 8080
 EOF
 
-# ── Envoy bootstrap ConfigMap (STATIC cluster — learner converts to EDS) ────
+# ── Envoy bootstrap ConfigMap (STATIC cluster pointing nowhere — learner converts to EDS) ──
 kubectl apply -n "$NS" -f - <<'EOF'
 apiVersion: v1
 kind: ConfigMap
@@ -100,45 +74,46 @@ metadata:
   name: envoy-config
 data:
   envoy.yaml: |
-    node:
-      id: "envoy-node-1"
-      cluster: "dojo-envoy"
     admin:
       address:
         socket_address:
           address: 0.0.0.0
           port_value: 9901
-    dynamic_resources:
-      ads_config:
-        api_type: GRPC
-        transport_api_version: V3
-        grpc_services:
-          - envoy_grpc:
-              cluster_name: xds_cluster
-      cds_config:
-        resource_api_version: V3
-        ads: {}
-      lds_config:
-        resource_api_version: V3
-        ads: {}
     static_resources:
+      listeners:
+        - name: ingress
+          address:
+            socket_address:
+              address: 0.0.0.0
+              port_value: 10000
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: ingress
+                    route_config:
+                      name: local_route
+                      virtual_hosts:
+                        - name: local
+                          domains: ["*"]
+                          routes:
+                            - match:
+                                prefix: "/"
+                              route:
+                                cluster: eds_cluster
+                    http_filters:
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
       clusters:
-        - name: xds_cluster
-          type: STRICT_DNS
-          connect_timeout: 5s
-          http2_protocol_options: {}
-          load_assignment:
-            cluster_name: xds_cluster
-            endpoints:
-              - lb_endpoints:
-                  - endpoint:
-                      address:
-                        socket_address:
-                          address: xds-server
-                          port_value: 18000
         # TODO: Convert this STATIC cluster to EDS.
-        # Change type to EDS, remove load_assignment.endpoints,
-        # add eds_cluster_config pointing to ads: {} as config_source.
+        # Remove load_assignment, change type to EDS, and add:
+        #   eds_cluster_config:
+        #     eds_config:
+        #       path_config_source:
+        #         path: /etc/envoy/eds.yaml
+        # The EDS endpoint file is already mounted at /etc/envoy/eds.yaml.
         - name: eds_cluster
           type: STATIC
           connect_timeout: 1s
@@ -149,8 +124,8 @@ data:
                   - endpoint:
                       address:
                         socket_address:
-                          address: echo-backend
-                          port_value: 8080
+                          address: 127.0.0.1
+                          port_value: 1
 EOF
 
 # ── Envoy Deployment ─────────────────────────────────────────────────────────
@@ -184,22 +159,37 @@ spec:
               name: admin
           volumeMounts:
             - name: envoy-config
-              mountPath: /etc/envoy
+              mountPath: /etc/envoy/envoy.yaml
+              subPath: envoy.yaml
+            - name: envoy-eds-data
+              mountPath: /etc/envoy/eds.yaml
+              subPath: eds.yaml
       volumes:
         - name: envoy-config
           configMap:
             name: envoy-config
+        - name: envoy-eds-data
+          configMap:
+            name: envoy-eds-data
 EOF
 
 echo ""
 echo "Setup complete. Waiting for pods..."
 kubectl rollout status -n "$NS" deployment/echo-backend --timeout=120s
-kubectl rollout status -n "$NS" deployment/xds-server   --timeout=120s
 kubectl rollout status -n "$NS" deployment/envoy        --timeout=120s
 echo ""
 echo "Task: Edit the envoy-config ConfigMap in namespace $NS."
-echo "  Change the 'eds_cluster' cluster from type: STATIC to type: EDS"
-echo "  with an eds_cluster_config that uses ads: {} as config_source."
+echo "  Change 'eds_cluster' from type: STATIC to type: EDS."
+echo "  The EDS endpoint file is already mounted at /etc/envoy/eds.yaml."
+echo ""
+echo "Example replacement for eds_cluster:"
+echo "  - name: eds_cluster"
+echo "    type: EDS"
+echo "    connect_timeout: 1s"
+echo "    eds_cluster_config:"
+echo "      eds_config:"
+echo "        path_config_source:"
+echo "          path: /etc/envoy/eds.yaml"
 echo ""
 echo "kubectl edit configmap -n $NS envoy-config"
 echo ""

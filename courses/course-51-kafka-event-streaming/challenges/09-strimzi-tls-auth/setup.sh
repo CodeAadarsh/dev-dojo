@@ -117,29 +117,27 @@ EOF
     kubectl wait --for=condition=Ready pod/kafka-client -n "$NAMESPACE" --timeout=120s
   fi
 
-  # Create placeholder secrets to allow verify.sh to pass in lab fallback mode
-  kubectl apply -f - << 'EOF'
-apiVersion: v1
-kind: Secret
-metadata:
-  name: dojo-producer
-  namespace: dojo-kafka
-  labels:
-    strimzi.io/cluster: dojo-strimzi-cluster
-    dojo.challenge: "09-strimzi-tls-auth"
-    dojo.mode: "simulation"
-  annotations:
-    dojo.note: "Simulated KafkaUser secret for lab environment without Strimzi"
-type: Opaque
-stringData:
-  user.crt: |
-    -----BEGIN CERTIFICATE-----
-    MIIBpDCCAQygAwIBAgIUDojoKafkaUserSimulation2026AgMBAAEwDQYJKoZIhvcN
-    AQELBQADQQBdojo-simulation-cert-not-for-production
-    -----END CERTIFICATE-----
-  user.password: "changeit"
-  user.p12: "placeholder"
-EOF
+  # The dojo-producer Secret must be created by the learner — not pre-created here.
+  # In simulation mode, the learner proves understanding of Strimzi KafkaUser structure
+  # by creating the Secret manually with the required strimzi.io/cluster label.
+  echo ""
+  echo "    Simulation mode: Strimzi CRDs are not fully available."
+  echo "    Your task: create the dojo-producer Secret manually with the correct Strimzi labels."
+  echo "    Example:"
+  echo "      kubectl apply -f - <<EOF"
+  echo "      apiVersion: v1"
+  echo "      kind: Secret"
+  echo "      metadata:"
+  echo "        name: dojo-producer"
+  echo "        namespace: dojo-kafka"
+  echo "        labels:"
+  echo "          strimzi.io/cluster: dojo-strimzi-cluster"
+  echo "      type: Opaque"
+  echo "      stringData:"
+  echo "        user.crt: <base64-encoded-cert>"
+  echo "        user.p12: <base64-encoded-p12>"
+  echo "      EOF"
+  echo ""
 
   kubectl apply -f - << 'EOF'
 apiVersion: v1

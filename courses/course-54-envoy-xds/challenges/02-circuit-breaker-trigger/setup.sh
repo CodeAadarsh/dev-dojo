@@ -27,15 +27,24 @@ spec:
     spec:
       containers:
         - name: slow
-          image: alpine:3.18
+          image: python:3.12-alpine
           command:
-            - sh
+            - python3
             - -c
             - |
-              while true; do
-                echo -e "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok" | \
-                  nc -l -p 8080 -e /bin/sh -c "sleep 5; echo ok"
-              done
+              import socket,time,threading
+              def handle(c):
+                c.recv(4096)
+                time.sleep(5)
+                c.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok')
+                c.close()
+              s=socket.socket()
+              s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+              s.bind(('',8080))
+              s.listen(32)
+              while True:
+                c,_=s.accept()
+                threading.Thread(target=handle,args=(c,),daemon=True).start()
           ports:
             - containerPort: 8080
 ---

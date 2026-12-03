@@ -3,8 +3,8 @@
 ## Context
 
 You have two Kafka topics:
-- `orders`: `order_id=amount` (e.g., `ord-1=1500`)
-- `payments`: `order_id=payment_ref` (e.g., `ord-1=PAY-abc123`)
+- `orders`: `order_id=amount` (e.g., `ord-1=1000`)
+- `payments`: `order_id=payment_ref` (e.g., `ord-1=PAY-aa1001`)
 
 The business requirement: join orders with their payments, keeping only pairs where both the order AND the payment arrive within the same 5-minute window. Write the joined result (key=order_id, value=`amount|payment_ref`) to the `order-payment-results` topic.
 

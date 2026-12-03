@@ -21,7 +21,7 @@ A Raft snapshot contains only encrypted data. The barrier key (master key) is NO
 
 When you restore a snapshot into an uninitialized Vault, the snapshot's encrypted data is loaded. The unseal keys from the original cluster unseal it.
 
-In this lab, `vault-primary` runs in dev mode so the barrier is unsealed by the dev root token (`root`). The restore pod also runs in dev mode with the same root token — the snapshot restore replaces dev mode's in-memory data with the snapshot's data.
+In this lab, `vault-primary` runs in dev mode. Dev mode uses a fixed internal barrier key — the root token and the barrier key are entirely separate credentials. The root token is an authentication credential for the Vault API; the barrier key is the AES-256 key that protects data at rest in Raft storage. Two dev instances started with `-dev-root-token-id=root` share compatible internal state, so snapshot restore works in this lab. In production, the barrier key is derived from unseal key shares and you must hold those shares to restore a snapshot.
 
 ## Verifier Checks
 

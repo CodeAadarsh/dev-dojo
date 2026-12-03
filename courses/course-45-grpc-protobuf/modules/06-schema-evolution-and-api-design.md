@@ -16,7 +16,7 @@ A change is **breaking** if an old-compiled client talking to a new server (or v
 | Rename a field | No (wire) | Field names are stripped on the wire; only field numbers travel |
 | Remove a field WITHOUT `reserved` | Yes (future-breaking) | The field number could be reused for a different type later |
 | Renumber a field | Yes | Old clients with field 3 now read garbage from new field 3 |
-| Change `int32` to `int64` for the same field number | Yes in some contexts | Wire type differs; older clients may fail to decode |
+| Change `int32` to `int64` for the same field number | Yes in some contexts | Wire-compatible for values < 2^31; old int32 readers silently truncate high bits for larger int64 values |
 | Change `string` to `bytes` | No (same wire type 2) | Both are length-delimited; decoded differently but won't panic |
 | Change `repeated` to singular | Yes | Old clients encoding repeated now send multiple values; new server sees last-wins |
 | Remove an enum value | Yes (soft) | Old clients encoding that value produce unknown enum on new server |
@@ -410,7 +410,7 @@ proto3 field lifecycle:
                                         └─────────────────────┘
 
   Change int32 → int64 ──────────────── │  BREAKING           │
-  (same field number)                   │  wire types differ   │
+  (same field number)                   │  truncates high bits │
                                         └─────────────────────┘
 ```
 

@@ -103,11 +103,6 @@ spec:
         - name: config
           configMap:
             name: ratelimit-config
-      ports:
-      - containerPort: 8081
-        name: grpc
-      - containerPort: 8080
-        name: http
 ---
 apiVersion: v1
 kind: Service

@@ -40,7 +40,7 @@ Run `setup.sh` to deploy a PostgreSQL instance with a deliberately undersized `s
      "SELECT count(*) FROM generate_series(1,500) AS g JOIN readings ON readings.sensor_id = g;"
    ```
 
-5. Run `verify.sh` — it checks that `buffers_clean` from `pg_stat_bgwriter` is low relative to total buffer accesses (indicating the bgwriter is not under pressure) and that the hit rate is > 99%.
+5. Run `verify.sh` — it checks that the buffer hit rate for `bufdb` exceeds 99% and that `shared_buffers` has been changed from the default 16MB.
 
 ## Verification
 

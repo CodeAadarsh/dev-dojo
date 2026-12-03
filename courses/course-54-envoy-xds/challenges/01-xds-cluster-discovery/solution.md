@@ -2,7 +2,7 @@
 
 ## Root Cause
 
-The `eds_cluster` in the ConfigMap was set to `type: STATIC` with a hardcoded endpoint. Static clusters require a pod restart every time the backend IPs change. Converting to EDS lets the control plane push endpoint updates dynamically.
+The `eds_cluster` in the ConfigMap was set to `type: STATIC` with a hardcoded but unreachable endpoint (`127.0.0.1:1`). Static clusters require a pod restart every time backend IPs change. Converting to EDS lets Envoy read endpoint assignments from a file (or gRPC control plane) dynamically.
 
 ## Steps
 
@@ -14,7 +14,7 @@ kubectl edit configmap -n dojo-envoy envoy-config
 
 Replace the `eds_cluster` block:
 
-**Before (static):**
+**Before (static, points nowhere):**
 ```yaml
 - name: eds_cluster
   type: STATIC
@@ -26,23 +26,22 @@ Replace the `eds_cluster` block:
           - endpoint:
               address:
                 socket_address:
-                  address: echo-backend
-                  port_value: 8080
+                  address: 127.0.0.1
+                  port_value: 1
 ```
 
-**After (EDS):**
+**After (EDS, reads endpoint file):**
 ```yaml
 - name: eds_cluster
   type: EDS
   connect_timeout: 1s
   eds_cluster_config:
-    service_name: eds_cluster
     eds_config:
-      resource_api_version: V3
-      ads: {}
+      path_config_source:
+        path: /etc/envoy/eds.yaml
 ```
 
-The `service_name: eds_cluster` must match the `cluster_name` in the xDS server's `ClusterLoadAssignment` proto. The xDS server in this setup is pre-configured to serve `eds_cluster`.
+The file `/etc/envoy/eds.yaml` is already mounted in the Envoy pod from the `envoy-eds-data` ConfigMap. It contains a `ClusterLoadAssignment` pointing `eds_cluster` at the `echo-backend` Service on port 8080.
 
 ### 2. Restart Envoy
 
@@ -54,7 +53,6 @@ kubectl rollout status -n dojo-envoy deployment/envoy --timeout=60s
 ### 3. Verify
 
 ```bash
-# Check Envoy picked up the EDS endpoints
 kubectl exec -n dojo-envoy $(kubectl get pod -n dojo-envoy -l app=envoy -o jsonpath='{.items[0].metadata.name}') \
   -- wget -qO- localhost:9901/clusters | grep eds_cluster
 ```
@@ -63,7 +61,7 @@ Expected output:
 ```
 eds_cluster::observability_name::eds_cluster
 eds_cluster::default_priority::max_connections::1024
-eds_cluster::10.x.x.x:8080::health_flags::healthy
+eds_cluster::echo-backend:8080::health_flags::healthy
 ```
 
 ### 4. Run the verifier
@@ -74,4 +72,6 @@ bash courses/course-54-envoy-xds/challenges/01-xds-cluster-discovery/verify.sh
 
 ## Why It Works
 
-With `type: EDS`, Envoy subscribes to the xDS server's ADS stream and sends a `DiscoveryRequest` for `ClusterLoadAssignment` resources. The xDS server responds with the backend pod's IP and port. When the backend pod restarts and gets a new IP, the xDS server pushes a new `DiscoveryResponse` — Envoy updates its endpoint pool without any restart.
+With `type: EDS` and a `path_config_source`, Envoy watches the specified file for a `ClusterLoadAssignment` proto encoded in YAML. When Envoy starts, it reads the file and populates the `eds_cluster` endpoint pool. The file contains `address: echo-backend` which Kubernetes DNS resolves to the backend Service's ClusterIP — resulting in healthy endpoints visible in `/clusters`.
+
+In production, the same EDS API is served over gRPC by a control plane (Istio Pilot, Consul Connect, or a custom go-control-plane server). The file-based approach used here teaches the exact same EDS semantics: Envoy subscribes to `ClusterLoadAssignment` resources identified by `cluster_name`, and updates its endpoint pool when new assignments arrive — no pod restart required.

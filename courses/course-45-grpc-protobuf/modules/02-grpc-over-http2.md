@@ -10,7 +10,7 @@ Understanding how gRPC maps onto HTTP/2 is essential for diagnosing latency issu
 
 HTTP/2 runs over a single TCP connection and multiplexes multiple requests/responses as **streams**. The core constructs:
 
-**Frame**: the smallest unit of communication. Each frame has an 8-byte header:
+**Frame**: the smallest unit of communication. Each frame has a 9-byte header:
 ```
  ┌──────────────────────────────────────┐
  │  Length (24 bits) │ Type (8 bits)    │

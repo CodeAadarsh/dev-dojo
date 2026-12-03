@@ -49,7 +49,7 @@ This is the key SRE insight: the error budget converts the reliability vs. veloc
 **Burn rate** = how fast you are consuming the error budget relative to the allowed rate.
 
 A burn rate of 1 means you're consuming budget at exactly the SLO rate — you'll use all the budget by window end.
-A burn rate of 14.4 means you'll exhaust the 30-day budget in 2 hours.
+A burn rate of 14.4 means you'll exhaust the 30-day budget in 50 hours.
 
 ```
 burn_rate = (1 - actual_availability) / (1 - SLO)

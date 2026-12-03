@@ -167,6 +167,16 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 }
 EOF
 
+# ── LineItemRepository.java ──────────────────────────────────────────────────
+cat > "$WORK/src/main/java/com/dojo/orders/LineItemRepository.java" << 'EOF'
+package com.dojo.orders;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface LineItemRepository extends JpaRepository<LineItem, Long> {
+}
+EOF
+
 # ── OrderController.java ──────────────────────────────────────────────────────
 cat > "$WORK/src/main/java/com/dojo/orders/OrderController.java" << 'EOF'
 package com.dojo.orders;

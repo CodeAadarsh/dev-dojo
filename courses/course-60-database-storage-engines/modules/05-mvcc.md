@@ -55,7 +55,7 @@ Postgres's Repeatable Read is actually **Snapshot Isolation** — stronger than 
 Every UPDATE creates a new row version. The old version remains on disk until VACUUM removes it. These old versions are called **dead tuples**.
 
 Dead tuples accumulate because:
-- An UPDATE on a 1 M row table that runs every second generates ~86 M dead tuples per day.
+- An UPDATE on a 1 M row table that runs every second generates ~86 B dead tuples per day.
 - A busy OLTP table (UPDATE-heavy) can have 10–100× more dead tuples than live tuples without VACUUM.
 
 Dead tuples waste disk space, inflate table scans (the engine scans through dead versions before finding live ones), and inflate the visibility map.

@@ -16,11 +16,11 @@ kubectl exec -n "$NS" "$ENVOY_POD" -- wget -qO- localhost:9901/ready >/dev/null 
   fail "Envoy admin not reachable"
 echo "    Admin reachable"
 
-echo "[2/3] Checking Lua filter has non-empty script..."
+echo "[2/3] Checking Lua filter has actual header mutation code..."
 CONFIG=$(kubectl exec -n "$NS" "$ENVOY_POD" -- wget -qO- localhost:9901/config_dump 2>/dev/null)
-echo "$CONFIG" | grep -q "x-request-id" || \
-  fail "Lua script does not reference x-request-id — edit the envoy-lua-config ConfigMap and restart Envoy"
-echo "    Lua script references x-request-id"
+echo "$CONFIG" | grep -qE 'headers\(\):(add|set)\(' || \
+  fail "Lua script does not add or set headers — write actual Lua code that calls request_handle:headers():add(...) and restart Envoy"
+echo "    Lua filter has header mutation code"
 
 echo "[3/3] Sending request without x-request-id header; checking echo response contains it..."
 BODY=$(kubectl exec -n "$NS" "$ENVOY_POD" -- wget -qO- localhost:10000/ 2>/dev/null || echo "")

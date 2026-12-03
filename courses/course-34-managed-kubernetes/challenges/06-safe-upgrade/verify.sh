@@ -55,6 +55,21 @@ else:
             f"like \"50%\" (got: {min_avail!r})"
         )
 
+    pdb_selector = spec.get('selector') or {}
+    pdb_match_labels = pdb_selector.get('matchLabels') or {}
+    if not pdb_match_labels:
+        errors.append(
+            "pdb.yaml: spec.selector.matchLabels is empty — the PDB matches no pods "
+            "and provides no protection (root cause of INC-4471)"
+        )
+    elif pdb_match_labels.get('app') != 'checkout':
+        errors.append(
+            f"pdb.yaml: spec.selector.matchLabels must have app=checkout to match the "
+            f"checkout-api Deployment pod template labels (got: {pdb_match_labels!r})"
+        )
+    else:
+        ok_msgs.append(f"pdb.yaml: spec.selector.matchLabels={pdb_match_labels!r} matches Deployment labels")
+
 # ── deployment.yaml ───────────────────────────────────────────────────────────
 try:
     with open(os.path.join(WORK, 'deployment.yaml')) as fh:

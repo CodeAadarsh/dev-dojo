@@ -60,7 +60,7 @@ bash courses/course-09-platform-engineering/challenges/01-helm-with-values/verif
 
 - **`helm create` scaffold** ships with opinionated defaults: rolling update strategy, liveness/readiness probes (commented), HPA, service account, and proper `app.kubernetes.io/*` labels (the new standard, not the deprecated `app:` label). These are production-ready defaults — don't strip them.
 - **Values override at install time** is the core Helm value proposition. The same chart ships to dev, staging, and prod by changing only the values: `image.tag`, `replicaCount`, `ingress.host`. The `--set` flag is for CI/one-offs; `-f values.yaml` is for committed per-env configuration.
-- **`helm list`** is your release ledger. Helm tracks revision history in the kube-system namespace as Secrets — `helm history portal -n dojo-helm2` shows every upgrade. `helm rollback portal 1 -n dojo-helm2` reverts to any prior revision. This is why "we deployed via helm" is auditable in a way that `kubectl apply` alone is not.
+- **`helm list`** is your release ledger. Helm tracks revision history in the release namespace (dojo-helm2 in this case) as Secrets — `helm history portal -n dojo-helm2` shows every upgrade. `helm rollback portal 1 -n dojo-helm2` reverts to any prior revision. This is why "we deployed via helm" is auditable in a way that `kubectl apply` alone is not.
 
 ## Upgrade path (preview)
 

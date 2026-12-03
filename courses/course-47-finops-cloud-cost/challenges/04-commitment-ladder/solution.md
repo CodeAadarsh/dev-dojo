@@ -111,13 +111,13 @@ The 9th instance commitment *loses* $427.20/year. The average-based heuristic wo
 
 ```
   Commitment  Annual Savings
-      1        $876.00
-      2        $1,752.00
-      3        $2,628.00
-      4        $3,504.00
-      5        $4,380.00
-      6        $5,256.00
-      7        $5,431.20   ← note: increment shrinks
+      1        $700.80
+      2        $1,401.60
+      3        $2,102.40
+      4        $2,803.20
+      5        $3,504.00
+      6        $4,204.80
+      7        $4,905.60
       8        $5,606.40   ← MAXIMUM ← OPTIMAL
       9        $5,179.20   ← drops!
      10        $4,752.00

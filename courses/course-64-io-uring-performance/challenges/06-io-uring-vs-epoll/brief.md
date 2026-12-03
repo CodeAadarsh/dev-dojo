@@ -6,7 +6,7 @@ Both epoll and io_uring can serve HTTP requests. The question is: at what throug
 
 You are given two complete HTTP servers:
 - `epoll_server.c` — edge-triggered epoll, non-blocking sockets
-- `uring_server.c` — io_uring with multishot accept
+- `uring_server.c` — io_uring with single-shot accept (kernel-compatible back to 5.1)
 
 Your task is to:
 1. Build both servers

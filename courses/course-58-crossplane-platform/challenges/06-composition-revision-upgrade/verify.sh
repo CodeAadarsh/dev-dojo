@@ -50,7 +50,7 @@ REV_NUM=$(kubectl get compositionrevision "$CURRENT_REV" \
 
 # Check the revision has the dojo/version=v2 annotation
 DOJO_VERSION=$(kubectl get compositionrevision "$CURRENT_REV" \
-  -o jsonpath='{.metadata.annotations.dojo/version}' 2>/dev/null)
+  -o jsonpath='{.metadata.annotations["dojo/version"]}' 2>/dev/null)
 [ "$DOJO_VERSION" = "v2" ] \
   || fail "CompositionRevision '$CURRENT_REV' must have annotation dojo/version=v2 (found: '${DOJO_VERSION:-unset}'). Update the Composition with: kubectl annotate composition xdojoapps-revtest dojo/version=v2 --overwrite"
 

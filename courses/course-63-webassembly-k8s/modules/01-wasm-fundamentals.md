@@ -26,7 +26,7 @@ Every valid `.wasm` file starts with exactly 8 bytes:
 - Bytes 0–3: magic (`\0asm` in ASCII — `0x00 0x61 0x73 0x6d`)
 - Bytes 4–7: version (`1` in little-endian 32-bit — `0x01 0x00 0x00 0x00`)
 
-If the first 4 bytes are not `\0asm`, the runtime rejects the module immediately. Version is currently always `1`. The MVP spec reserved future versions for the Component Model (`0xd`).
+If the first 4 bytes are not `\0asm`, the runtime rejects the module immediately. Version is currently always `1`. The Component Model uses a different layer byte: bytes 4-7 are `0x0a 0x00 0x01 0x00` for a component vs `0x01 0x00 0x00 0x00` for a core module (`0x0a` is layer, `0x01` is version).
 
 ---
 

@@ -2,25 +2,25 @@
 
 An oncall engineer drops this in the incident thread: *"The deploy pipeline is stuck. Service A waits for B to be healthy, B waits for C, C waits for A. Nothing will ever start."* That's a dependency cycle — exactly what this problem checks for.
 
-You have `n` courses numbered `0..n-1`. Some have prerequisites: `[a, b]` means *to take course `a` you must first finish course `b`*. Return a valid order to finish all courses, or an empty list if a cycle makes it impossible.
+You have `num_courses` courses numbered `0..num_courses-1`. Some have prerequisites: `[a, b]` means *to take course `a` you must first finish course `b`*. Return `True` if all courses can be finished (the dependency graph has no cycle), or `False` if a cycle makes it impossible.
 
 ## Mission
 
-Implement `find_order(n, prerequisites)` in `solution.py`.
+Implement `can_finish(num_courses, prerequisites)` in `solution.py`.
 
 ```
-find_order(2, [[1, 0]])          → [0, 1]  (finish 0 before 1)
-find_order(4, [[1,0],[2,0],[3,1],[3,2]])  → [0,1,2,3] or [0,2,1,3]  (any valid topo order)
-find_order(2, [[1, 0], [0, 1]]) → []      (cycle — impossible)
+can_finish(2, [[1, 0]])          → True   (1 depends on 0; no cycle)
+can_finish(2, [[1, 0], [0, 1]]) → False  (cycle — impossible)
+can_finish(5, [])                → True   (no prerequisites)
+can_finish(4, [[1, 0], [2, 1], [3, 2]])  → True   (linear chain, no cycle)
 ```
 
 **Constraints**
 
-- 1 ≤ `n` ≤ 2,000
+- 0 ≤ `num_courses` ≤ 2,000
 - 0 ≤ `len(prerequisites)` ≤ 5,000
-- `prerequisites[i]` is `[a, b]` where `0 ≤ a, b < n` and `a != b`
-- Any valid topological order is accepted
-- Return `[]` (empty list) if and only if a cycle exists
+- `prerequisites[i]` is `[a, b]` where `0 ≤ a, b < num_courses` and `a != b`
+- Return `True` if all courses can be finished (no cycle), `False` if a cycle exists
 
 ## Setup
 

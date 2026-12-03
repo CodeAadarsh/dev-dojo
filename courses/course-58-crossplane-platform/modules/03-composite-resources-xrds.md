@@ -67,7 +67,7 @@ spec:
   image: nginx:1.27-alpine
 ```
 
-Crossplane creates the XR `team-a-frontend-<hash>` at cluster scope and sets `status.claimRef` on the XR and `status.resourceRef` on the claim.
+Crossplane creates the XR `team-a-frontend-<hash>` at cluster scope and sets `spec.claimRef` on the XR and `spec.resourceRef` on the claim.
 
 ## Connection Details
 

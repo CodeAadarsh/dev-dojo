@@ -26,7 +26,7 @@ kubectl -n "$NS" get configmap labeled-app-primary >/dev/null 2>&1 \
 
 # Check primary ConfigMap has dojo/team=platform label
 PRIMARY_LABEL=$(kubectl -n "$NS" get configmap labeled-app-primary \
-  -o jsonpath='{.metadata.labels.dojo/team}' 2>/dev/null)
+  -o jsonpath='{.metadata.labels["dojo/team"]}' 2>/dev/null)
 [ "$PRIMARY_LABEL" = "platform" ] \
   || fail "ConfigMap 'labeled-app-primary' must have label dojo/team=platform (found: '${PRIMARY_LABEL:-unset}')"
 
@@ -36,7 +36,7 @@ kubectl -n "$NS" get configmap labeled-app-secondary >/dev/null 2>&1 \
 
 # Check secondary ConfigMap has dojo/team=platform label
 SECONDARY_LABEL=$(kubectl -n "$NS" get configmap labeled-app-secondary \
-  -o jsonpath='{.metadata.labels.dojo/team}' 2>/dev/null)
+  -o jsonpath='{.metadata.labels["dojo/team"]}' 2>/dev/null)
 [ "$SECONDARY_LABEL" = "platform" ] \
   || fail "ConfigMap 'labeled-app-secondary' must have label dojo/team=platform (found: '${SECONDARY_LABEL:-unset}')"
 

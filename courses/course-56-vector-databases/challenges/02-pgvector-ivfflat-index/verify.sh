@@ -34,7 +34,7 @@ echo "$OPS" | grep -q "vector_cosine_ops" || \
 # Check lists value is in a sane range (50..150)
 LISTS=$(kubectl -n "$NS" exec postgres-pgvector-0 -- \
   psql -U pguser -d vectordb -t -A -c \
-  "SELECT reloptions FROM pg_class WHERE relname='$INDEX_NAME';" 2>/dev/null | grep -oP 'lists=\K[0-9]+' || echo "0")
+  "SELECT reloptions FROM pg_class WHERE relname='$INDEX_NAME';" 2>/dev/null | grep -Eo 'lists=[0-9]+' | cut -d= -f2 || echo "0")
 
 if [ "${LISTS:-0}" -lt 10 ] 2>/dev/null; then
   fail "lists value '${LISTS}' is suspiciously low — use at least 50 for 5000 rows"

@@ -16,7 +16,7 @@ cat > "$WORK/solution.py" << 'PYEOF'
 #
 # Example:
 #   [[9,9,4],[6,6,8],[2,1,1]] -> 4  (path: 1->2->6->9)
-#   [[3,4,5],[3,2,6],[2,2,1]] -> 6  (path: 1->2->3->4->5->6)
+#   [[1,2,3],[6,5,4]] -> 6  (path: 1->2->3->4->5->6, snake across both rows)
 #
 # Target: O(m*n) time with memoization, O(m*n) space
 import sys

@@ -102,7 +102,7 @@ kubectl exec -n dojo-vault "$RESTORE_POD" -- \
 
 ## Why This Works in Dev Mode
 
-In dev mode, Vault uses an in-memory storage backend with an ephemeral barrier key — the same root token (`root`) is the master key. When you restore a snapshot from another dev-mode Vault (using the same root token), the barrier keys match and the ciphertext in the snapshot can be decrypted.
+In dev mode, Vault uses an in-memory storage backend with an ephemeral barrier key. The barrier key and the root token are entirely separate: the root token (`root`) is an authentication credential for the Vault API, while the barrier key is the AES-256 key that encrypts data at rest. Two dev instances started with `-dev-root-token-id=root` share compatible internal state (same root token, dev-mode in-memory barrier), so snapshot restore works in this lab.
 
 In production Raft mode:
 - Snapshot contains only ciphertext

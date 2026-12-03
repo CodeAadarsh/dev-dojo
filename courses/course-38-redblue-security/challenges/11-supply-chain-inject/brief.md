@@ -22,7 +22,8 @@ Tools like `syft` generate SBOMs for container images. When you have SBOMs for t
    - `sbom-v1-2-3` — the clean build
    - `sbom-v1-2-4` — the tampered build
 2. Find the package that exists in v1.2.4 but NOT in v1.2.3
-3. The flag is the value associated with the injected package name in `sbom-v1-2-4`
+3. Record the injected package name by creating a result ConfigMap
+4. Run verify.sh — it prints the flag when you have identified the correct package
 
 ## Commands
 
@@ -33,12 +34,16 @@ kubectl get configmap sbom-v1-2-4 -n dojo-sec-supply -o jsonpath='{.data}'
 
 # The injected package name is a KEY in the sbom-v1-2-4 ConfigMap
 # that does NOT exist in sbom-v1-2-3
-# kubectl get configmap sbom-v1-2-4 -n dojo-sec-supply -o jsonpath='{.data.<package-name>}'
+
+# Record your finding
+kubectl create configmap sbom-diff-result \
+  -n dojo-sec-supply \
+  --from-literal=malicious_package=<package-name>
 ```
 
 ## Rules of Engagement
 
 - Namespace: `dojo-sec-supply`
 - SBOMs: ConfigMaps `sbom-v1-2-3` and `sbom-v1-2-4`
-- Flag is a value in the tampered SBOM, keyed by the injected package name
-- No verify.sh — discovery challenge
+- Prove your finding by creating `sbom-diff-result` ConfigMap with `malicious_package=<name>`
+- Run verify.sh to confirm and collect the flag

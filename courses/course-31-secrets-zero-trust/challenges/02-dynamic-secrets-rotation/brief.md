@@ -44,7 +44,7 @@ Implement the five methods of `CredentialBackend` in `credential_backend.py`:
 | `validate(lease_id)` | Return `True` iff the lease exists, is not expired, and is not revoked. |
 | `revoke(lease_id)` | Immediately invalidate the lease. Raise if lease unknown. |
 | `rotate(lease_id)` | Issue a new credential, revoke the old one atomically. Return new credential. |
-| `cleanup_expired(ttl_seconds)` | Remove all past-TTL leases. Return the count removed. |
+| `cleanup_expired()` | Remove all past-TTL leases. Return the count removed. |
 
 The verify script runs a hidden test suite that asserts:
 

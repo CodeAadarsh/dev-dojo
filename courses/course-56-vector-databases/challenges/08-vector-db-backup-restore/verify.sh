@@ -35,7 +35,7 @@ COUNT_JSON=$(kubectl -n "$NS" exec qdrant-0 -- \
 
 [ -n "$COUNT_JSON" ] || fail "failed to get point count from 'restored' collection"
 
-COUNT=$(echo "$COUNT_JSON" | grep -oP '"count":\K[0-9]+' | head -1 || echo "0")
+COUNT=$(echo "$COUNT_JSON" | grep -Eo '"count":[0-9]+' | cut -d: -f2 | head -1 || echo "0")
 
 [ -n "$COUNT" ] && [ "$COUNT" -eq 500 ] 2>/dev/null || \
   fail "'restored' collection has $COUNT vectors; expected exactly 500 — restore from the source snapshot"

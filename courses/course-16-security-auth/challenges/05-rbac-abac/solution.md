@@ -35,7 +35,7 @@ def authorize(user: str, action: str, resource: str) -> bool:
     if action not in role_permissions:
         return False
 
-    if user_role == "owner" and action == "edit":
+    if user_role == "owner":
         resource_owner = RESOURCES[resource].get("owner")
         if resource_owner != user:
             return False
@@ -55,14 +55,14 @@ Checking `user not in USERS or resource not in RESOURCES` before any role lookup
 
 ### ABAC ownership gate scope
 
-The `if user_role == "owner" and action == "edit":` condition is deliberate:
+The `if user_role == "owner":` condition applies to all actions the owner role can perform:
 - `admin` and `editor` bypass this gate — they are trusted service accounts, not end-users.
-- The gate only fires on `"edit"` because that is the write action `owner` holds. Read-across-owners is already prevented by RBAC: `owner` can only read their own resources because they share the role with all other owners — but any owner attempting to *read* a resource they do not own fails here too (the `read` action is in the `owner` role set, but ownership is not checked for `read` in the current model; see hardening note below).
+- Both `read` and `edit` actions for the `owner` role go through the ownership check: an owner can only act on resources they own. This prevents lateral read access (reading another customer's data) as well as lateral write access (the classic IDOR).
 - Scoping the ABAC check to a single role means adding a new role (e.g. `"auditor"`) does not silently inherit the ownership gate.
 
 ### Hardening preview
 
-The current model allows `dave` to read `order:2` (owned by `eve`) because the ownership gate only fires on `edit`. A production system would apply the ABAC ownership check to all write actions AND to reads, using a policy engine (OPA, Cedar) rather than hand-coded conditionals. Cedar and OPA let you express `permit(principal, action, resource) when principal == resource.owner` as a first-class policy statement, version-controlled separately from application code.
+The current model blocks all owner-role access to resources the user does not own. A production system would express this same rule using a policy engine (OPA, Cedar) rather than hand-coded conditionals. Cedar and OPA let you express `permit(principal, action, resource) when principal == resource.owner` as a first-class policy statement, version-controlled separately from application code.
 
 ## Attacker's view
 

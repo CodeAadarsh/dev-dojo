@@ -90,7 +90,9 @@ kubectl exec -n "$NAMESPACE" deploy/postgres-wal -- \
     BEGIN;
     INSERT INTO events (payload)
       SELECT 'uncommitted-event-' || g FROM generate_series(101, 150) AS g;
-  " || true
+    SELECT pg_sleep(60);
+  " 2>/dev/null &
+sleep 2
 
 echo "==> Simulating crash: deleting the pod (Deployment will restart it)..."
 POD_NAME=$(kubectl get pod -n "$NAMESPACE" -l app=postgres-wal -o name | head -1)

@@ -177,7 +177,7 @@ mp := sdkmetric.NewMeterProvider(
 
 ### Collector-Side Exemplar Processing
 
-The OTel Collector's `transform` processor can pass exemplars through. The `prometheusexporter` must have `add_metric_suffixes: true` and the Prometheus scrape config must have `exemplar_scrape_enabled: true` (Prometheus 2.43+):
+The OTel Collector's `transform` processor can pass exemplars through. The `prometheusexporter` must have `send_exemplars: true` and the Prometheus scrape config must have `enable_exemplar_storage: true` (Prometheus 2.43+):
 
 ```yaml
 # prometheus.yaml

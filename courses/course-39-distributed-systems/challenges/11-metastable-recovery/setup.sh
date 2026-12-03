@@ -422,4 +422,3 @@ echo "Implement resilience.py, then:"
 echo "  cd $WORK"
 echo "  python3 -m venv .venv && . .venv/bin/activate && pip install pytest"
 echo "  python3 -m pytest tests/ -v"
-PYEOF

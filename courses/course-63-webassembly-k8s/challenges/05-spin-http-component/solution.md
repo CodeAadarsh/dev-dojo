@@ -41,7 +41,7 @@ kill %1
 `#[http_component]` is a proc macro that:
 1. Generates the WASM component adapter binding for `wasi:http/incoming-handler`
 2. Wraps your Rust function so it matches the `handle(IncomingRequest, ResponseOutparam)` WIT interface
-3. The compiled output is a WASM *component* (not a core module) — it has the component magic bytes `\x00asm\x0d`
+3. The compiled output is a WASM *component* (not a core module) — it has the component magic bytes `\x00asm\x0a\x00\x01\x00` (magic + component layer 0x0a + version 0x01)
 
 `OutgoingResponse::new(status, headers)` creates the response header structure. `take_body()` returns a `BodySink` you can write bytes into. `ResponseOutparam::set` finalizes the response — it must be called exactly once.
 

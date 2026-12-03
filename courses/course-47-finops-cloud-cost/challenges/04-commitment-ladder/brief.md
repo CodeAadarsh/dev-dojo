@@ -2,7 +2,7 @@
 
 After six months on-demand, your infrastructure costs have stabilized enough for a Reserved Instance analysis. You have 365 days of hourly instance counts for the `payment-service` cluster. The question: how many instances should you commit to, and for how long?
 
-A junior engineer suggests: "Just commit to our average usage — that's 11 instances." You pull out the data to check whether that advice is actually optimal.
+A junior engineer suggests: "Just commit to our average usage — that's about 10 instances." You pull out the data to check whether that advice is actually optimal.
 
 ## Work directory
 
@@ -81,10 +81,10 @@ savings(C) = Σ_h [actual(h) × od_rate]  -  Σ_h [C × ri_rate + max(actual(h)-
 
 ## The junior engineer's mistake
 
-"Average usage of 11 instances" sounds reasonable, but averages are misleading:
-- If 8 instances run 100% of the time and 6 extra run 50% of the time, the *average* is 8 + 6×0.5 = 11.
-- But the 9th instance only runs 50% of the time — below the 60% break-even.
-- Committing to 11 instances costs more than committing to 8.
+"Average usage of ~10 instances" sounds reasonable, but averages are misleading:
+- 8 instances run 100% of the time and 6 extra run 35.6% of the time (peak season only), so the *average* is 8 + 6×0.356 ≈ 10.
+- But the 9th instance only runs 35.6% of the time — below the 60% break-even.
+- Committing to 10 instances costs more than committing to 8.
 
 The correct approach: maximize `savings(C)` over all C, not match commitment to average.
 

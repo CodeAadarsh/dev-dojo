@@ -15,6 +15,13 @@ command -v mvn >/dev/null 2>&1 || fail "Maven not found — install it first (br
 
 trap 'rm -f "$HIDDEN_TEST"' EXIT
 
+# Source-code check: Flux.range alone honours request(n) so all runtime tests
+# pass on the unmodified starter.  Require the learner to add .limitRate() or
+# .onBackpressureBuffer() so the challenge actually tests what it claims to.
+grep -qE '\.limitRate\(|\.onBackpressureBuffer\(' \
+    "$WORK/src/main/java/com/dojo/stream/EventController.java" \
+    || fail "EventController.events() must add .limitRate() or .onBackpressureBuffer() — Flux.range already honours request(n), so the runtime tests pass without any backpressure control"
+
 cat > "$HIDDEN_TEST" << 'TESTEOF'
 package com.dojo.stream;
 

@@ -22,7 +22,7 @@ if ! pkg-config --exists liburing 2>/dev/null && ! ldconfig -p 2>/dev/null | gre
     docker cp "$WORK_DIR/main.c" dojo-uring-probe:/workspace/main.c
     docker exec dojo-uring-probe bash -c "cd /workspace && make 2>&1" \
       || fail "Compilation failed inside container — fix main.c"
-    OUT=$(docker exec dojo-uring-probe bash -c "cd /workspace && ./probe 2>&1" 2>&1 || true)
+    OUT=$(docker exec dojo-uring-probe bash -c "cd /workspace && ./solution $WORK_DIR/test.txt 2>&1" 2>&1 || true)
     # fall through to output check below (use docker path)
     BUILD_PASSED=docker
   else

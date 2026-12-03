@@ -62,7 +62,7 @@ The rules, in evaluation order:
 
 1. **Unknown user or resource** → `False`.
 2. **RBAC**: if the user's role does not include `action` in its permission set → `False`.
-3. **ABAC ownership gate** (applies when the action is `"edit"`): if the resource has an `owner` attribute, the user must be that owner → `False` otherwise.
+3. **ABAC ownership gate** (applies to all actions of the `owner` role): if the resource has an `owner` attribute, the user must be that owner → `False` otherwise.
 4. All checks pass → `True`.
 
 ### Decision matrix the hidden verifier asserts
@@ -77,6 +77,7 @@ The rules, in evaluation order:
 | carol | write | order:1 | False | viewer lacks write |
 | carol | delete | order:1 | False | viewer lacks delete |
 | dave | read | order:1 | True | owner has read + own resource |
+| dave | read | order:2 | False | ABAC blocks — order:2 belongs to eve |
 | dave | edit | order:1 | True | owner has edit + own resource (ABAC passes) |
 | dave | edit | order:2 | False | owner has edit but ABAC blocks — order:2 belongs to eve |
 | eve | edit | order:2 | True | owner + own resource |

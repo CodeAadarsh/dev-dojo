@@ -47,11 +47,11 @@ def _ref_psi(ref, cur, bins=10):
     n_features = ref.shape[1]
     total = 0.0
     for i in range(n_features):
-        lo  = min(ref[:, i].min(), cur[:, i].min())
-        hi  = max(ref[:, i].max(), cur[:, i].max())
+        lo  = ref[:, i].min()
+        hi  = ref[:, i].max()
         edges = np.linspace(lo, hi, bins + 1)
         p_ref = np.histogram(ref[:, i], bins=edges)[0] / len(ref)
-        p_cur = np.histogram(cur[:, i], bins=edges)[0] / len(cur)
+        p_cur = np.histogram(np.clip(cur[:, i], lo, hi), bins=edges)[0] / len(cur)
         # avoid log(0)
         p_ref = np.where(p_ref == 0, 1e-6, p_ref)
         p_cur = np.where(p_cur == 0, 1e-6, p_cur)

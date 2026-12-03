@@ -36,7 +36,7 @@ Implement `run_load(target_fn, n_requests, concurrency)` in `harness.py`.
 |-------|--------------------------|
 | Total requests | `result.total_requests == n_requests` |
 | Concurrency cap | `stub.max_observed_concurrent <= concurrency` |
-| Actually concurrent | `stub.max_observed_concurrent >= 3` when `concurrency=10` |
+| Actually concurrent | `stub.max_observed_concurrent >= 5` when `concurrency=10` |
 | Latencies measured | `len(result.latencies_ms) == n_requests` and `p95_ms >= 1.0 ms` |
 | Throughput reported | `result.throughput_rps > 0` |
 

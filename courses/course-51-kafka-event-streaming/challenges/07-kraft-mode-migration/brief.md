@@ -39,7 +39,7 @@ CLUSTER_ID=$(kubectl get configmap kraft-cluster-config -n dojo-kafka \
 # Format storage on the KRaft node
 kubectl exec kafka-kraft-0 -n dojo-kafka -- \
   kafka-storage.sh format \
-    --config /opt/bitnami/kafka/config/kraft/server.properties \
+    --config /config/server.properties \
     --cluster-id $CLUSTER_ID
 ```
 

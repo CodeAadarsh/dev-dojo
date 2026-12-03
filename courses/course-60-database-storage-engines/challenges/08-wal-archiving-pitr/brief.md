@@ -26,23 +26,21 @@ Your goal is to restore to time `T2` so that only the 100 `before-pitr` rows exi
 
 1. Run `setup.sh` and note the **target_time** printed at the end.
 
-2. Create a recovery configuration inside the pod:
+2. Create `recovery.signal` in PGDATA (presence of this file tells PostgreSQL to enter recovery mode on the next start):
    ```bash
-   kubectl exec -n dojo-pitr deploy/postgres-pitr -- sh -c "
-     cat > /var/lib/postgresql/data/pgdata/recovery.signal <<'EOF'
-   EOF
-     cat > /tmp/recovery_target.conf <<EOF
-   recovery_target_time = 'TARGET_TIME_HERE'
-   recovery_target_action = 'promote'
-   restore_command = 'cp /var/lib/postgresql/wal-archive/%f %p'
-   EOF
-   "
+   kubectl exec -n dojo-pitr deploy/postgres-pitr -- \
+     touch /var/lib/postgresql/data/pgdata/recovery.signal
    ```
 
-3. Apply the recovery config and restart:
+3. Set recovery parameters via `ALTER SYSTEM` and restart. `ALTER SYSTEM` writes to `$PGDATA/postgresql.auto.conf`, which PostgreSQL always reads alongside the custom `config_file` — appending to `$PGDATA/postgresql.conf` will not work because this deployment starts with `-c config_file=/etc/postgresql/postgresql.conf` (ConfigMap-mounted):
    ```bash
-   kubectl exec -n dojo-pitr deploy/postgres-pitr -- sh -c \
-     "cat /tmp/recovery_target.conf >> /var/lib/postgresql/data/pgdata/postgresql.conf"
+   TARGET_TIME=$(cat ~/.kube-dojo-work/database-storage-engines/08-wal-archiving-pitr/target_time.txt)
+   kubectl exec -n dojo-pitr deploy/postgres-pitr -- \
+     psql -U postgres -d pitrdb -c "
+       ALTER SYSTEM SET recovery_target_time = '${TARGET_TIME}';
+       ALTER SYSTEM SET recovery_target_action = 'promote';
+       ALTER SYSTEM SET restore_command = 'cp /var/lib/postgresql/wal-archive/%f %p';
+     "
    kubectl rollout restart deployment/postgres-pitr -n dojo-pitr
    kubectl wait --for=condition=Ready pod -l app=postgres-pitr -n dojo-pitr --timeout=120s
    ```
@@ -59,6 +57,6 @@ Your goal is to restore to time `T2` so that only the 100 `before-pitr` rows exi
 
 ```bash
 bash setup.sh
-# ... set target_time, create recovery.signal, append to postgresql.conf, restart ...
+# ... touch recovery.signal, ALTER SYSTEM SET recovery params, restart ...
 bash verify.sh
 ```

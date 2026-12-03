@@ -50,9 +50,11 @@ without breaking. The old server may not know about new fields, but it must not 
 
 **Breaking changes:**
 - Change the type of an existing field number (old and new disagree on how to decode field N)
-- Remove a field WITHOUT `reserved N` (the number can be reused, causing future corruption)
 - Reuse a retired field number for a new field of a different type (immediate wire mismatch)
 - Remove an enum value WITHOUT `reserved N` (old data with that value becomes corrupted)
+
+**Dangerous but not immediately breaking:**
+- Remove a field WITHOUT `reserved N` — old clients still send that field number and the new server ignores it as unknown, so no corruption *today*. But without `reserved N`, a future developer can assign an incompatible type to that number, turning a future change into an immediate wire mismatch.
 
 ---
 

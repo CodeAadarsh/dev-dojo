@@ -20,7 +20,7 @@ HOTP(K, C)  = Truncate(HMAC-SHA1(K, C)) mod 10^digits
 ```
 
 Where:
-- `K` is the shared secret (80-bit random, base32-encoded, used to seed the authenticator)
+- `K` is the shared secret (128-bit minimum, 160 bits recommended by RFC 4226 §4, base32-encoded, used to seed the authenticator)
 - `t` is the current Unix timestamp
 - `step` is the time window (30 seconds by default, per RFC 6238)
 - `digits` is the output length (6 by default)

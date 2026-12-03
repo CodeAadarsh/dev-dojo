@@ -48,8 +48,9 @@ cd ~/.kube-dojo-work/webassembly-k8s/04-wasmtime-embedding/
 cargo test
 ```
 
-Both tests must pass:
+All three tests must pass:
 - `test_add_via_wasm` — calls the WASM add function
+- `test_mul_via_wasm` — calls the WASM mul function
 - `test_log_host_function` — verifies the host log function is called
 
 ## Key Concepts

@@ -81,7 +81,7 @@ Correct reference figures:
 
   writes_per_sec       = 100_000_000 * 10 / 86_400       = 11_574.07...  (floor: 11_574)
   storage_year_gib     = 100_000_000 * 10 * 1_024 * 365
-                         / (1_024**3)                     = 339_813....   GiB
+                         / (1_024**3)                     = 348_091....   GiB
   write_bandwidth_mibps= 11_574.07 * 1_024 / (1_024**2)  = 11.303...     MiB/s
 """
 import sys

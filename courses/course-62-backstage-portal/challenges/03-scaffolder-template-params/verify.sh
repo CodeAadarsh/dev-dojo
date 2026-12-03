@@ -28,13 +28,8 @@ grep -q "RepoPicker" "$FILE" && fail "Invalid ui:field 'RepoPicker' — the corr
 grep -q "RepoUrlPicker" "$FILE" || fail "repoUrl field must use 'ui:field: RepoUrlPicker'"
 
 # 6. schedule field must have a type
-# Check the schedule property has a type key — look for 'schedule:' block followed by 'type:'
-# We do this by checking the yaml has 'type:' in the properties section
-# A simple check: schedule must have type: string in the file
 grep -q "schedule:" "$FILE" || fail "schedule field was removed — it must remain in the parameters"
-# Count occurrences of type: string — should be at least 3 (name, owner, schedule)
-TYPE_STRING_COUNT=$(grep -c "type: string" "$FILE" || true)
-[ "$TYPE_STRING_COUNT" -ge 3 ] || fail "schedule field is missing 'type: string' — all JSON Schema properties need a type"
+grep -A5 'schedule:' "$FILE" | grep -q 'type: string' || fail "schedule field is missing 'type: string' — JSON Schema properties must declare a type"
 
 # 7. required must be an array (contains square brackets or multi-line list)
 grep -q "required:" "$FILE" || fail "required field is missing"

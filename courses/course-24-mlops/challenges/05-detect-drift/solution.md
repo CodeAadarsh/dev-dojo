@@ -18,12 +18,12 @@ def detect(reference: np.ndarray, current: np.ndarray, threshold: float = 0.2) -
     total_psi = 0.0
 
     for i in range(n_features):
-        lo    = min(reference[:, i].min(), current[:, i].min())
-        hi    = max(reference[:, i].max(), current[:, i].max())
+        lo    = reference[:, i].min()
+        hi    = reference[:, i].max()
         edges = np.linspace(lo, hi, bins + 1)
 
         p_ref = np.histogram(reference[:, i], bins=edges)[0] / len(reference)
-        p_cur = np.histogram(current[:, i],   bins=edges)[0] / len(current)
+        p_cur = np.histogram(np.clip(current[:, i], lo, hi), bins=edges)[0] / len(current)
 
         # Replace zeros to avoid log(0) — industry convention: epsilon = 0.0001
         p_ref = np.where(p_ref == 0, 1e-4, p_ref)

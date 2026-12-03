@@ -105,6 +105,39 @@ data:
     done
 EOF
 
+# ServiceAccount + RBAC so the verifier-sidecar can patch ConfigMaps in-cluster
+kubectl apply -f - << 'EOF'
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: trace-propagation-verifier
+  namespace: dojo-otel
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: trace-propagation-verifier
+  namespace: dojo-otel
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: trace-propagation-verifier
+  namespace: dojo-otel
+subjects:
+- kind: ServiceAccount
+  name: trace-propagation-verifier
+  namespace: dojo-otel
+roleRef:
+  kind: Role
+  name: trace-propagation-verifier
+  apiGroup: rbac.authorization.k8s.io
+EOF
+
 # Shared volume PVC-like via emptyDir through a bridge pod
 kubectl apply -f - << 'EOF'
 apiVersion: v1
@@ -117,6 +150,7 @@ metadata:
     app: trace-scenario
 spec:
   restartPolicy: Always
+  serviceAccountName: trace-propagation-verifier
   initContainers:
   - name: wait-for-config
     image: busybox:1.36.1
@@ -143,7 +177,7 @@ spec:
     - name: shared-data
       mountPath: /shared
   - name: verifier-sidecar
-    image: busybox:1.36.1
+    image: alpine/k8s:1.30.4
     command:
     - sh
     - -c
@@ -164,9 +198,6 @@ spec:
     volumeMounts:
     - name: shared-data
       mountPath: /shared
-    env:
-    - name: KUBECONFIG
-      value: ""
   volumes:
   - name: app-scripts
     configMap:

@@ -38,6 +38,7 @@ The verifier runs hidden tests that:
 1. POST to `/notify` and check the 202 + body shape.
 2. Wait briefly then GET `/notifications` and assert the side effect is present.
 3. Confirm no bare `time.sleep` call inside `async def` functions (static check via source inspection).
+4. Confirm `run_in_executor` appears in `main.py` source (source inspection check that `_slow_sync_lookup` is wrapped).
 
 ### Why background tasks, not just `await something()`
 

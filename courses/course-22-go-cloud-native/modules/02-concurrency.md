@@ -8,7 +8,7 @@ Go's concurrency proverb is: **share memory by communicating, not communicate by
 
 ## Goroutines
 
-A goroutine is a lightweight, cooperatively-scheduled coroutine managed by the Go runtime. Starting one is a single keyword:
+A goroutine is a lightweight M:N-scheduled thread managed by the Go runtime — asynchronously preemptible since Go 1.14 via signal-based preemption (SIGURG), so CPU-bound goroutines in tight loops yield without needing a function call boundary. Starting one is a single keyword:
 
 ```go
 go func() {

@@ -163,6 +163,39 @@ spec:
     emptyDir: {}
 EOF
 
+# ServiceAccount + RBAC so the app-and-forwarder container can patch ConfigMaps in-cluster
+kubectl apply -f - << 'EOF'
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: log-correlation-verifier
+  namespace: dojo-otel
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: log-correlation-verifier
+  namespace: dojo-otel
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: log-correlation-verifier
+  namespace: dojo-otel
+subjects:
+- kind: ServiceAccount
+  name: log-correlation-verifier
+  namespace: dojo-otel
+roleRef:
+  kind: Role
+  name: log-correlation-verifier
+  apiGroup: rbac.authorization.k8s.io
+EOF
+
 # Simpler approach: a single pod that writes logs to a file and checks it
 kubectl delete pod log-correlation-pod -n "$NAMESPACE" --ignore-not-found=true 2>/dev/null || true
 
@@ -177,9 +210,10 @@ metadata:
     challenge: otlp-log-correlation
 spec:
   restartPolicy: Always
+  serviceAccountName: log-correlation-verifier
   containers:
   - name: app-and-forwarder
-    image: busybox:1.36.1
+    image: alpine/k8s:1.30.4
     command:
     - sh
     - -c

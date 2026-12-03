@@ -38,8 +38,9 @@ The verifier checks, in order:
 
 1. Namespace `dojo-fastapi` exists.
 2. Deployment `fastapi-dojo` in `dojo-fastapi` has `availableReplicas >= 1`.
-3. `GET /health` returns HTTP 200 (the verifier uses `kubectl port-forward` internally).
-4. The deployment's `securityContext` has `readOnlyRootFilesystem: true`.
+3. The deployment's container `securityContext` has `readOnlyRootFilesystem: true`.
+4. The deployment's container `securityContext` has `runAsNonRoot: true`.
+5. `GET /health` returns HTTP 200 (the verifier uses `kubectl port-forward` internally).
 
 What you need to do:
 

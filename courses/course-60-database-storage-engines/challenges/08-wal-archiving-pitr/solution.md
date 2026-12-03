@@ -8,13 +8,15 @@ PITR step-by-step:
      touch /var/lib/postgresql/data/pgdata/recovery.signal
    ```
 
-3. Append recovery config to postgresql.conf:
+3. Set recovery parameters via `ALTER SYSTEM` (writes to `$PGDATA/postgresql.auto.conf`, always read alongside the ConfigMap-mounted config_file — appending to `$PGDATA/postgresql.conf` is ignored here):
    ```bash
-   kubectl exec -n dojo-pitr deploy/postgres-pitr -- sh -c "
-     echo \"recovery_target_time = '2024-XX-XX XX:XX:XX'\" >> /var/lib/postgresql/data/pgdata/postgresql.conf
-     echo \"recovery_target_action = 'promote'\" >> /var/lib/postgresql/data/pgdata/postgresql.conf
-     echo \"restore_command = 'cp /var/lib/postgresql/wal-archive/%f %p'\" >> /var/lib/postgresql/data/pgdata/postgresql.conf
-   "
+   TARGET_TIME=$(cat ~/.kube-dojo-work/database-storage-engines/08-wal-archiving-pitr/target_time.txt)
+   kubectl exec -n dojo-pitr deploy/postgres-pitr -- \
+     psql -U postgres -d pitrdb -c "
+       ALTER SYSTEM SET recovery_target_time = '${TARGET_TIME}';
+       ALTER SYSTEM SET recovery_target_action = 'promote';
+       ALTER SYSTEM SET restore_command = 'cp /var/lib/postgresql/wal-archive/%f %p';
+     "
    ```
 
 4. Restart: `kubectl rollout restart deployment/postgres-pitr -n dojo-pitr`

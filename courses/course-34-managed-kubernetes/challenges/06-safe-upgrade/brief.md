@@ -65,9 +65,10 @@ One thing must be true:
 `verify.sh` will pass only when **all** of these hold:
 
 1. `pdb.yaml` contains a `PodDisruptionBudget` with `spec.minAvailable` set to an integer ≥ 1 or a non-zero percentage string (e.g. `"50%"`).
-2. `deployment.yaml` contains a `Deployment` with `spec.template.spec.containers[0].readinessProbe` set.
-3. `deployment.yaml` has `spec.strategy.type: RollingUpdate` (or omitted, which defaults to `RollingUpdate`).
-4. `deployment.yaml` has `spec.strategy.rollingUpdate.maxUnavailable` set to `0` or `"0%"`.
+2. `pdb.yaml` has `spec.selector.matchLabels` with `app: checkout` — matching the Deployment's pod template labels (the missing selector was the root cause of INC-4471).
+3. `deployment.yaml` contains a `Deployment` with `spec.template.spec.containers[0].readinessProbe` set.
+4. `deployment.yaml` has `spec.strategy.type: RollingUpdate` (or omitted, which defaults to `RollingUpdate`).
+5. `deployment.yaml` has `spec.strategy.rollingUpdate.maxUnavailable` set to `0` or `"0%"`.
 
 ## Verify
 
@@ -75,7 +76,7 @@ One thing must be true:
 bash courses/course-34-managed-kubernetes/challenges/06-safe-upgrade/verify.sh
 ```
 
-All four checks green → flag printed.
+All five checks green → flag printed.
 
 ## Why maxUnavailable: 0 matters during a drain
 

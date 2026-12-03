@@ -34,7 +34,7 @@ Implement `UpperCaseTransform` in `src/transform.js`.
 2. Emits `{ line: string.toUpperCase(), seq }` for each chunk.
 3. Is constructed with a `{ highWaterMark }` option (default 4) that limits internal buffering.
 
-Then implement `pipeline(source, hwm)` — an async function that:
+Then implement `processPipeline(source, hwm)` — an async function that:
 
 1. Pipes `source` → `UpperCaseTransform({ highWaterMark: hwm })` → collects to an array.
 2. Returns `{ results: Array<{line, seq}>, peakBuffered: number }` where `peakBuffered` is the maximum number of items buffered in the transform at any one time.

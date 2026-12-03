@@ -56,15 +56,15 @@ def verify(secret: str, code: str, at_time: float, used_codes: set) -> bool:
 
 | Test | What it asserts |
 |------|-----------------|
-| RFC 6238 test vector T=59 | `generate("JBSWY3DPEHPK3PXP", 59.0)` == `"287082"` |
-| RFC 6238 test vector T=1111111109 | `generate("JBSWY3DPEHPK3PXP", 1111111109.0)` == `"081804"` |
+| RFC 6238 test vector T=59 | `generate("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59.0)` == `"287082"` |
+| RFC 6238 test vector T=1111111109 | `generate("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 1111111109.0)` == `"081804"` |
 | Window — previous step accepted | code from `at_time - 30` is valid at `at_time` |
 | Window — next step accepted | code from `at_time + 30` is valid at `at_time` |
 | Window — two steps back rejected | code from `at_time - 60` is NOT valid |
 | Replay rejection | the same valid code passed to `verify` twice with an already-populated `used_codes` returns False |
 | Wrong code rejected | a deliberately wrong code returns False |
 
-> RFC test vectors use the ASCII secret `"12345678901234567890"` base32-encoded. The helper `base64.b32encode(b"12345678901234567890").decode()` gives `"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"`. The vector secret `"JBSWY3DPEHPK3PXP"` decodes to `b"Hello!"`. Pinning which secret each vector uses prevents confusion.
+> RFC test vectors use the ASCII secret `"12345678901234567890"` base32-encoded. The helper `base64.b32encode(b"12345678901234567890").decode()` gives `"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"` — this is the secret used for the T=59 and T=1111111109 rows above. The hidden suite also checks `generate("JBSWY3DPEHPK3PXP", 0.0) == "282760"` (the `b"Hello!"` secret at T=0). Both secrets exercise the same algorithm; pinning which secret each test uses prevents confusion.
 
 ## Why it matters
 

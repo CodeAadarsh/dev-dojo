@@ -6,6 +6,6 @@
   "flagType": "verifier",
   "points": 50,
   "estMinutes": 45,
-  "tags": ["xds", "eds", "control-plane", "go-control-plane", "cluster"],
-  "objective": "Convert a statically-configured Envoy cluster to EDS dynamic discovery by deploying a go-control-plane xDS server and pointing Envoy's cluster definition at it."
+  "tags": ["xds", "eds", "cluster", "file-based-eds"],
+  "objective": "Convert a statically-configured Envoy cluster to EDS dynamic discovery using a file-based ClusterLoadAssignment and verify that Envoy's /clusters admin endpoint shows the EDS-managed cluster with healthy endpoints."
 }

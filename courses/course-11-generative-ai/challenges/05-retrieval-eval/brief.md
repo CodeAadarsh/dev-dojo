@@ -1,6 +1,6 @@
 # Retrieval Evaluation
 
-The ML team shipped a RAG system and is about to declare it "production ready." The tech lead's code review has one blocker: *"there is no offline eval. We have a labeled eval set with ground-truth relevant doc IDs for 30 queries. I need recall@3 >= 0.80 before this merges. The current stub always returns the first k docs by index — it's at 0.0."*
+The ML team shipped a RAG system and is about to declare it "production ready." The tech lead's code review has one blocker: *"there is no offline eval. We have a labeled eval set with ground-truth relevant doc IDs for 30 queries. I need recall@3 >= 0.80 before this merges. The current stub always returns the first k docs by index — it scores recall@3 = 0.20 on this eval set."*
 
 This challenge makes that workflow concrete at a small scale: 5 queries, 8 documents, labeled ground-truth, threshold check.
 
@@ -48,7 +48,7 @@ def retrieve(query_emb: list, corpus_embs: list, k: int) -> list:
 ```
 
 The current stub returns `list(range(k))` (always the first k docs by index).
-With the provided eval set, that gives recall@3 = 0.0 because the relevant documents are not among the first three.
+With the provided eval set, that gives recall@3 = 0.20 — only the query whose relevant document is at index 1 (which falls inside [0, 1, 2]) is a hit; the remaining four relevant docs are at indices 6, 4, 7, 5, all outside the stub's top-3.
 
 Your implementation must achieve **recall@3 >= 0.80** on the five labeled queries.
 

@@ -36,6 +36,7 @@ The schema is already created by `setup.sh`. The verifier checks:
 3. Two different messages with different keys both succeed (no over-blocking).
 4. A crash-and-redelivery scenario: the function is called twice before any commit; only one effect lands.
 5. Concurrent redeliveries do not double-credit (the unique constraint must be the guard, not application-level pre-check).
+6. If the balance UPDATE affects 0 rows (account does not exist), the function must raise an exception so the idempotency key INSERT is also rolled back — no orphan key with no corresponding side effect. After the UPDATE, check `cursor.rowcount`; if it is 0, raise a `ValueError` (or any exception) before committing.
 
 ## Why this matters
 

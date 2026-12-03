@@ -12,7 +12,7 @@ Fix the Deployment `web` in namespace `dojo-docker-entrypoint` so the container 
 
 1. Deployment `web` exists in `dojo-docker-entrypoint`
 2. At least one pod is in `Running` state
-3. The pod has been Running for at least 10 seconds (not just restarting)
+3. The container is in Running state (`containerStatuses[0].state.running` is set, not waiting or terminated)
 
 ## The ENTRYPOINT vs CMD Matrix
 

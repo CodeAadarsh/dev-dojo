@@ -65,7 +65,7 @@ Next.js 15 adds the `use cache` directive — a cleaner, compiler-native version
 
 ```ts
 // app/lib/queries.ts
-import { cacheTag, cacheLife } from 'next/dist/server/use-cache/cache-tags'
+import { unstable_cacheTag as cacheTag, unstable_cacheLife as cacheLife } from 'next/cache'
 import { db } from '@/lib/db'
 
 export async function getPosts() {

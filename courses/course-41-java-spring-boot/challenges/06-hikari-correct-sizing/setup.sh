@@ -57,7 +57,7 @@ From the HikariCP documentation, citing a formula by Oracle DB performance consu
 
 Where:
 - core_count = number of CPU cores available to the application server
-- effective_spindle_count = number of disk spindles on the DB server (use 1 for SSD RAID arrays, actual count for mechanical HDDs)
+- effective_spindle_count = number of disk spindles on the DB server (use the actual spindle count for SATA SSD arrays; use 1 for NVMe or cloud-managed SSDs; use the actual count for mechanical HDDs)
 
 This gives a **ceiling** — the maximum useful pool size beyond which additional connections provide no throughput gain and only add overhead.
 

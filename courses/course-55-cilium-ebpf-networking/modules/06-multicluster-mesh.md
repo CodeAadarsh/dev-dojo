@@ -94,7 +94,7 @@ Cluster B identity 67890 → becomes 2<<16|67890 in cluster A's ipcache
 
 Cluster A's BPF ipcache now has an entry:
 ```
-IP: 10.1.2.3 (cluster-B pod) → identity: 131154 (cluster-B:67890)
+IP: 10.1.2.3 (cluster-B pod) → identity: 198962 (cluster-B:67890)
 ```
 
 Policy in cluster A that references cluster B identities:

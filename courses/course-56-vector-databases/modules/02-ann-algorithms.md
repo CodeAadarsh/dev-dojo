@@ -37,7 +37,7 @@ D, I = index.search(xq, k=10)
 HNSW (Malkov & Yashunin, 2016) is the dominant algorithm for in-process ANN. It builds a multi-layer graph where:
 
 - **Layer 0**: dense graph — every inserted node has up to `M` bidirectional edges to its nearest neighbours.
-- **Layers 1..L**: sparse skip-list-like layers for navigation. Each node appears in higher layers with probability `1/e^L` (geometric distribution, controlled by `mL = 1/ln(M)`).
+- **Layers 1..L**: sparse skip-list-like layers for navigation. Each node appears in higher layers with probability `(1/M)^L` (geometric distribution controlled by `mL = 1/ln(M)`; since exp(-1/mL) = exp(-ln(M)) = 1/M, the per-layer survival probability is 1/M — not 1/e).
 
 ### Build Phase
 

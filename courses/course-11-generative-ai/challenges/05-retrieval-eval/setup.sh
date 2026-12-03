@@ -45,8 +45,9 @@ EOF
 
 # ── eval_set.json ─────────────────────────────────────────────────────────────
 # 5 labeled queries.  Each has exactly one relevant document.
-# The relevant doc IDs are all >= 3, so the stub (returns range(k) = [0,1,2])
-# scores recall@3 = 0.0 — every relevant doc is outside the first three.
+# qids 0,1,2,4 have relevant doc IDs >= 3 (outside range(3)=[0,1,2]).
+# qid 3 has relevant_id=1, which falls inside [0,1,2] — a stub hit.
+# So the stub scores recall@3 = 0.20 (1 of 5 queries is a hit).
 cat > "$WORK/eval_set.json" << 'EOF'
 [
   {
@@ -88,8 +89,8 @@ cat > "$WORK/retriever.py" << 'PYEOF'
 Retrieval Evaluation — implement retrieve() so recall@3 >= 0.80.
 
 The stub below always returns the first k document indices.
-Against the provided eval set that gives recall@3 = 0.0 because none of
-the relevant documents are among the first three.
+Against the provided eval set that gives recall@3 = 0.20 — only the query
+with relevant_id=1 gets a hit; the other four relevant docs are outside [0,1,2].
 
 Hint: compute cosine similarity between the query and every corpus embedding,
 then return the indices of the top-k highest-similarity documents.
@@ -190,7 +191,7 @@ echo
 echo "Work directory : $WORK"
 echo
 echo "Task           : implement retrieve() in retriever.py using cosine similarity."
-echo "                 The current stub scores recall@3 = 0.00 — you need >= 0.80."
+echo "                 The current stub scores recall@3 = 0.20 — you need >= 0.80."
 echo
 echo "Prerequisites  :"
 echo "  cd $WORK"

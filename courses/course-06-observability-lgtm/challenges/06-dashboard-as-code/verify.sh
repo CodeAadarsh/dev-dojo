@@ -35,10 +35,10 @@ DASHBOARD_JSON=$(kubectl -n "$NS" get configmap "$CM_NAME" \
 echo "$DASHBOARD_JSON" | grep -q '"panels"' \
   || fail "ConfigMap data does not contain a '\"panels\"' key — the value must be valid Grafana dashboard JSON"
 
-# Check that panels is not an empty array by looking for content after "panels":
-PANELS_CONTENT=$(kubectl -n "$NS" get configmap "$CM_NAME" \
-  -o jsonpath='{.data}' 2>/dev/null | grep -o '"panels":\[[^]]*\]' | head -1)
-[ -n "$PANELS_CONTENT" ] || fail "the 'panels' array appears to be empty or malformed — add at least one panel object"
+# Check that panels array contains at least one element (non-empty array requires [^]]+ inside brackets)
+kubectl -n "$NS" get configmap "$CM_NAME" \
+  -o jsonpath='{.data}' 2>/dev/null | grep -qE '"panels":\[[^]]+\]' \
+  || fail "the 'panels' array appears to be empty or malformed — add at least one panel object"
 
 echo "✓ ConfigMap                 : $CM_NAME"
 echo "✓ label grafana_dashboard   : 1"

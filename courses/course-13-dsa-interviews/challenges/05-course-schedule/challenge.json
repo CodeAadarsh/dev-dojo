@@ -10,5 +10,5 @@
     "graph",
     "topological-sort"
   ],
-  "objective": "Given n courses and prerequisite pairs, return a valid completion order using topological sort (Kahn's BFS), or an empty list if a cycle makes it impossible."
+  "objective": "Given num_courses and prerequisite pairs, detect whether all courses can be finished by returning True (no cycle) or False (cycle detected) using topological sort."
 }
