@@ -5,9 +5,9 @@ import { CourseBrowser, type CourseLite } from '@/components/CourseBrowser';
 
 export const dynamic = 'force-dynamic';
 
-export default function Home() {
+export default async function Home() {
   const courses = listCourses();
-  const solved = getSolvedMap();
+  const solved = await getSolvedMap();
 
   const lite: CourseLite[] = courses.map((c) => ({
     id: c.id,

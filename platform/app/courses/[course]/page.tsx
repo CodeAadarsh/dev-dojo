@@ -12,7 +12,7 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
   const course = getCourse(slug);
   if (!course) notFound();
 
-  const solved = getSolvedMap();
+  const solved = await getSolvedMap();
   const done = course.challenges.filter((ch) => solved[challengeKey(course.id, ch.slug)]).length;
 
   return (
