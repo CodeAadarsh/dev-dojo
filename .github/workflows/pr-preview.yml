@@ -48,7 +48,7 @@ jobs:
           } > comment.md
       - name: Post sticky comment
         continue-on-error: true # fork PRs get a read-only token
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: dojo-pr-preview
           path: comment.md
@@ -74,7 +74,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Comment preview URL
         if: ${{ steps.deploy.outputs.url != '' }}
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: dojo-vercel-preview
           message: "Live preview: ${{ steps.deploy.outputs.url }}"
