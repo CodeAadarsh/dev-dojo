@@ -268,3 +268,58 @@ Pass `--encryption-provider-config` to the kube-apiserver. Existing secrets must
 - For dynamic database credentials, VSO's `VaultDynamicSecret` with `rolloutRestartTargets` is the cleanest K8s-native pattern.
 - ESO is the choice when you need a single operator across multiple secret backends.
 - The injector's sidecar pattern is best for dynamic secrets (live renewal); init-only is fine for static KV secrets.
+
+
+## Debugging Vault Kubernetes Integration
+
+Kubernetes integration failures split across three layers: Vault auth (identity verification), secret delivery (injector, VSO, or ESO), and application consumption (file mount or K8s Secret).
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| VSO `VaultStaticSecret` stays in `NotReady` | Vault policy missing read on KV path | Add `capabilities = ["read"]` to policy for `secret/data/<path>` |
+| ESO `ExternalSecret` stuck in `SecretSyncedError` | `ClusterSecretStore` or `SecretStore` auth credentials invalid | Check ESO operator logs: `kubectl logs -n external-secrets deploy/external-secrets` |
+| Injector annotation present but init container not added | Vault Agent Injector webhook not installed or namespace not labelled | Verify `MutatingWebhookConfiguration`; label namespace: `vault.hashicorp.com/agent-inject=true` |
+| Pod starts but `/vault/secrets/` directory is empty | Init container failed silently; policy denies secret path | Check vault-agent-init container logs; run `vault token capabilities` on the agent token |
+| VSO `VaultDynamicSecret` not rolling out pods on rotation | `rolloutRestartTargets` not configured | Add target deployment to `spec.rolloutRestartTargets` |
+| ESO syncing too slowly | Default `refreshInterval` is 1h | Set `spec.refreshInterval: 5m` on the `ExternalSecret` |
+| etcd stores Kubernetes Secret in plaintext | Encryption at rest not configured for the kube-apiserver | Configure `EncryptionConfiguration` with `aescbc` provider; run re-encryption pass |
+| Vault token for injector has wrong service account | Pod SA does not match the Kubernetes auth role's `bound_service_account_names` | Update Vault role or change pod SA annotation |
+
+### Diagnose each
+
+```bash
+# Check VSO operator logs
+kubectl logs -n vault-secrets-operator-system   deploy/vault-secrets-operator-controller-manager | tail -50
+
+# Inspect VaultStaticSecret status
+kubectl describe vaultstaticsecret my-secret -n my-namespace | grep -A10 "Status:"
+
+# Verify ESO SecretStore is valid
+kubectl get secretstore -n my-namespace
+kubectl describe secretstore vault-backend -n my-namespace | grep -A5 "Conditions:"
+
+# Check if MutatingWebhookConfiguration exists
+kubectl get mutatingwebhookconfiguration | grep vault
+
+# Verify injector annotation triggers mutation
+kubectl get pod my-pod -o yaml | grep -A5 "vault.hashicorp.com"
+
+# Test etcd encryption is active (should return unreadable bytes)
+kubectl -n kube-system exec etcd-controlplane --   etcdctl get /registry/secrets/default/my-secret --prefix | hexdump -C | head
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What is the fundamental delivery difference between the Vault Agent Injector and VSO/ESO? Which goes through etcd?
+2. A `VaultStaticSecret` is in `Ready: false`. List the three most likely causes in priority order.
+3. Why does using ESO with Kubernetes Secrets require enabling etcd encryption at rest, and what is the risk without it?
+4. Describe what `rolloutRestartTargets` does in a VSO `VaultDynamicSecret` manifest.
+5. The Vault Agent Injector adds an init container. Under what condition should you switch from init-only to sidecar mode?
+6. What is the minimum Vault policy required for ESO to sync a KV v2 secret at path `secret/data/my-app/db`?
+7. A `ClusterSecretStore` is in `Valid: false` after installation. What is the first kubectl command you run?
+8. How does the Kubernetes auth method's JWT verification work at the network level? Does Vault call the kube-apiserver?
+9. `external-secrets.io/v1beta1 ExternalSecret` has `creationPolicy: Owner`. What does this mean for the lifecycle of the generated Kubernetes Secret?
+
+➡ Next: Module 7 — Vault Agent Injector (`07-vault-agent-injector.md`)

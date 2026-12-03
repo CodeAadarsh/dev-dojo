@@ -265,3 +265,52 @@ This is the format challenge 06 asks you to produce.
    ```
 
 5. **Single measurement**: Run 3 times and take the median.
+
+---
+
+## Debugging Benchmark Results
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| wrk shows lower throughput for io_uring than epoll | Server and client on the same CPU core; CPU-sharing distorts the measurement | Pin server to CPU 0, client to CPU 1 with `taskset -c` |
+| p99 latency is identical for io_uring and epoll | Payload too small or concurrency too low; both models are fast in this regime | Increase `-c` (connections) and use 1000+ concurrent connections for the difference to emerge |
+| fio io_uring shows same IOPS as libaio | Workload is CPU-bound, not I/O-bound | Use `--iodepth=32` and ensure the test file is on a fast NVMe device with `--direct=1` |
+| strace shows thousands of io_uring_enter calls/sec | SQEs are submitted one at a time with no batching | Accumulate multiple SQEs before calling `io_uring_submit`; use `io_uring_submit_and_wait` |
+| SQPOLL: io_uring_enter still called for every submit | `io_sq_thread` went to sleep; `IORING_SQ_NEED_WAKEUP` not checked before advancing tail | Check `*ring.sq.kflags & IORING_SQ_NEED_WAKEUP` before each tail advance; call `io_uring_enter` with the wakeup flag |
+| Benchmark warm-up not done: first 5 s shows outlier latency | Cold page cache and JIT compilation included in measurements | Discard first 5–10 seconds; check that p50 has stabilized before recording results |
+| wrk shows higher req/s than the server can actually sustain | wrk is measuring connection reuse; server not closing connections fast enough | Use `Connection: close` in the response header or switch to `wrk2` for open-loop benchmarking |
+
+### Diagnose each
+
+```bash
+# Measure syscall overhead for both server types
+perf stat -e syscalls:sys_enter_io_uring_enter,syscalls:sys_enter_epoll_wait \
+  -p <server_pid> sleep 10
+
+# Check CPU frequency scaling (must be "performance" for benchmarking)
+cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+
+# Verify CPU pinning
+taskset -p <pid>  # shows CPU affinity mask
+
+# Check if io_sq_thread is staying awake (a hit count means it ran)
+bpftrace -e 'kprobe:io_sq_thread { @[comm] = count(); }' &
+sleep 5; kill %1
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name at least four environmental controls you must set before running an I/O benchmark to get reproducible results.
+2. Explain why the difference between io_uring and epoll shows up most at p99/p999 and not at p50 latency.
+3. How do you use `strace -c` to measure the syscall overhead contribution of a server, and what ratio of io_uring_enter to epoll_wait calls should you expect at the same load?
+4. Describe the SQPOLL idle/wake cycle: what happens after `sq_thread_idle` milliseconds, what flag signals it, and what syscall wakes the thread?
+5. Write the `fio` command to benchmark io_uring vs libaio with 32 queue depth, 4 KB random reads, O_DIRECT on a device.
+6. Name three common benchmarking mistakes and explain the specific distortion each introduces.
+7. Interpret this result: `io_uring_enter` is called 50,000 times/second while handling 100,000 requests/second — is this well-batched or not, and how would you improve it?
+8. What does `TCP_NODELAY` do for latency benchmarks and when must you set it?
+
+➡ Next: Module 07 — Production io_uring: Tokio, Glommio, liburing, Security

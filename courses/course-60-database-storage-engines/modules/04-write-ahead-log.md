@@ -98,3 +98,50 @@ A **torn write** occurs when the OS writes a 16 KB database page in two 8 KB I/O
 Postgres uses **full-page writes**: on the first modification of a page after a checkpoint, the entire page content is written to WAL. On recovery, the full page is restored before applying the incremental record. Cost: larger WAL (10–30% size increase). Can be disabled (`full_page_writes = off`) only on storage that guarantees atomic writes (some ZFS configurations, some cloud block storage).
 
 InnoDB uses a **doublewrite buffer**: pages are written to a contiguous doublewrite file region before their actual location. If a crash occurs mid-write, InnoDB recovers the page from the doublewrite buffer copy. No WAL full-page writes needed.
+
+## Debugging Write-Ahead Log
+
+WAL failures manifest as slow checkpoints, replication lag, and confusing crash recovery behavior.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Checkpoint takes 10+ minutes; I/O spikes during checkpoint | All dirty pages flushed at once; `checkpoint_completion_target` too low | Set `checkpoint_completion_target = 0.9` to spread writes over 90% of the checkpoint interval |
+| Replication standby falls far behind primary | WAL generation rate exceeds replication throughput; standby apply lagging | Increase `wal_sender` process count; check standby CPU and I/O; reduce `max_wal_senders` load |
+| WAL segment files accumulate and fill disk | `max_wal_size` too high or archive command failing silently | Monitor `pg_wal/` directory size; fix `archive_command`; tune `max_wal_size` |
+| Crash recovery takes many minutes to complete | Checkpoints infrequent; large WAL must be replayed | Reduce `checkpoint_timeout` or `max_wal_size`; accept higher checkpoint I/O for faster recovery |
+| Synchronous commit causes unacceptable write latency | `synchronous_commit = on` with remote standby over high-latency link | Switch to `synchronous_commit = remote_write` or `local`; document RPO tradeoff |
+| `pg_control` corrupted after power failure; database will not start | `full_page_writes = off` on storage without atomic write guarantee | Enable `full_page_writes = on`; use ZFS or cloud block storage with atomic write guarantees |
+| InnoDB undo log growing unbounded during long transactions | Long-running transaction holding a read view keeping undo records | Kill the long-running transaction; monitor `information_schema.INNODB_TRX` |
+
+### Diagnose each
+
+```bash
+# Check WAL generation rate and checkpoint frequency
+psql -c "SELECT checkpoints_timed, checkpoints_req, checkpoint_write_time,
+  checkpoint_sync_time, buffers_checkpoint FROM pg_stat_bgwriter;"
+
+# Monitor WAL directory size
+du -sh /var/lib/postgresql/*/main/pg_wal/
+
+# Check replication lag
+psql -c "SELECT client_addr, state, sent_lsn, write_lsn, flush_lsn, replay_lsn,
+  sent_lsn - replay_lsn AS lag_bytes FROM pg_stat_replication;"
+
+# Verify archive command is succeeding
+psql -c "SELECT last_archived_wal, last_archive_time, last_failed_wal FROM pg_stat_archiver;"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the WAL protocol rule: what must happen before a data page can be written to its home location, and why this rule enables crash recovery.
+2. Describe the structure of a PostgreSQL WAL record: list the fields in the header and explain what LSN is.
+3. Explain what a WAL checkpoint is, what process triggers it, and what happens to WAL segments before the checkpoint LSN.
+4. Walk through crash recovery in PostgreSQL: how it finds the last checkpoint LSN and replays WAL from that point.
+5. Explain what `full_page_writes` is, why it exists, and what the tradeoff is in terms of WAL size.
+6. Distinguish Postgres's redo-only recovery from InnoDB's redo + undo recovery and explain why each database needs its model.
+7. Describe WAL archiving: what it enables (PITR and streaming replication), what `wal_level = replica` controls, and what `archive_timeout` is for.
+8. Explain `synchronous_commit = remote_write` vs `on` vs `off` in terms of data durability guarantee and latency tradeoff.
+
+➡ Next: Module 5 — MVCC: Snapshot Isolation, Row Versions, and VACUUM

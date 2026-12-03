@@ -316,3 +316,57 @@ kubectl get pod <pod-name> -n dojo-otel -o jsonpath='{.spec.containers[0].env[*]
 | Init container CrashLoopBackOff | Agent image pull failure or volume mount issue | Check init container logs: `kubectl logs <pod> -c opentelemetry-auto-instrumentation-java` |
 | TA not assigning targets | Missing RBAC on ServiceMonitor CRD | Add `monitoring.coreos.com` to ClusterRole |
 | Collector config rejected | YAML validation error in CR | Check `kubectl describe opentelemetrycollector` for validation errors |
+
+---
+
+## Debugging OTel Operator on Kubernetes
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Pods not instrumented after annotation is added | Operator webhook not running; cert-manager not ready | Check `kubectl get pods -n opentelemetry-operator-system`; verify webhook certificates: `kubectl describe mutatingwebhookconfigurations` |
+| `OpenTelemetryCollector` CR stuck in reconciliation | Config YAML invalid in the CR; image pull failure | `kubectl describe opentelemetrycollector <name> -n dojo-otel` → check `status.conditions`; look at Operator logs for validation errors |
+| Target Allocator not assigning scrape targets | Missing RBAC for `monitoring.coreos.com` CRDs; `prometheusCR.enabled` not set | Add `monitoring.coreos.com` to the TA ClusterRole; verify `targetAllocator.prometheusCR.enabled: true` in the CR |
+| Operator webhook failing (TLS error) | cert-manager certificate not yet ready; certificate secret missing | Wait for `kubectl get certificate -n opentelemetry-operator-system` to show `Ready=True`; check cert-manager logs |
+| Sidecar not injected into pod | Pod already running when annotation was added; webhook only fires on pod creation | Delete and recreate the pod (or trigger a rollout) after adding the annotation |
+| Autoscaler oscillating (scaling up and down rapidly) | Custom metric target too sensitive; `stabilizationWindowSeconds` too small | Increase `stabilizationWindowSeconds` in the HPA spec; consider CPU/memory targets instead of queue depth for rapid-change signals |
+| `ServiceMonitor` not picked up by Target Allocator | Prometheus Operator CRDs not installed; TA RBAC missing `scrapeconfigs` | Install Prometheus Operator CRDs (or just the CRDs); add `scrapeconfigs` to the TA ClusterRole verbs |
+
+### Diagnose each
+
+```bash
+# Operator controller logs — primary debug source
+kubectl logs -n opentelemetry-operator-system \
+  deploy/opentelemetry-operator-controller-manager \
+  -c manager --tail=100
+
+# Check CR status and conditions
+kubectl describe opentelemetrycollector otel-gateway -n dojo-otel
+kubectl describe instrumentation java-instrumentation -n dojo-otel
+
+# Target allocator health
+kubectl logs -n dojo-otel \
+  deploy/otel-gateway-targetallocator --tail=50
+
+# Verify injection on a specific pod
+kubectl get pod <pod-name> -n dojo-otel \
+  -o jsonpath='{.spec.initContainers[*].name}'
+kubectl get pod <pod-name> -n dojo-otel \
+  -o jsonpath='{range .spec.containers[0].env[*]}{.name}={.value}{"\n"}{end}'
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the prerequisite for the OTel Operator and describe what breaks if it is absent.
+2. Name the four deployment modes for the `OpenTelemetryCollector` CR and give one specific use case for each.
+3. Explain what the Target Allocator solves for tail sampling in a multi-replica Collector deployment.
+4. State what `targetAllocator.prometheusCR.enabled: true` enables and name the two Kubernetes CRD types it watches.
+5. Explain the difference between annotating a pod with `"true"` vs. `"dojo-otel/java-instrumentation"` for the injection annotation.
+6. Name the three Kubernetes resources the Operator creates when you apply an `OpenTelemetryCollector` CR in `deployment` mode.
+7. State the two commands to verify that a pod was successfully instrumented by the Operator.
+8. Explain what the Prometheus CRD bridge achieves and state one scenario where you'd use it over deploying the full Prometheus Operator.
+
+➡ Challenges — begin with challenge 01 (Trace Propagation Gap) and work through all eight.

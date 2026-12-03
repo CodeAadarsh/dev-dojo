@@ -96,3 +96,53 @@ Crossplane defines two key conditions on XRs and XRCs:
 - **Ready**: all composed resources are Ready (providers have confirmed the external resource exists and is healthy)
 
 A claim is fully provisioned only when both `Synced=True` and `Ready=True`.
+
+## Debugging Crossplane Architecture
+
+Crossplane's layered architecture means failures can occur at any tier — core controller, package manager, provider, or the XRD/XR/XRC reconciliation chain.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Provider pod stuck in `Init:0/1` | Package image cannot be pulled (registry auth or rate limit) | Check pod events with `kubectl describe pod -n crossplane-system`; add `imagePullSecrets` or authenticate the registry |
+| XRD reports `ESTABLISHED=False` | XRD has a schema validation error or naming mismatch (name must be `<plural>.<group>`) | Run `kubectl describe xrd <name>` and inspect the `Established` condition message |
+| XR stays `Synced=False` with "no matching Composition" | No Composition's `compositeTypeRef` matches the XR's group/kind/version | Verify `compositeTypeRef.apiVersion` and `kind` in the Composition match the XRD's group and `referenceable` version |
+| Package stuck in `Installing` state | Package controller cannot reach the OCI registry (firewall, proxy, or DNS) | Check `kubectl describe provider <name>` for the `Installed` condition; verify egress from `crossplane-system` namespace |
+| `ProviderRevision` unhealthy after install | Provider pod crashing post-startup (missing CRDs, failed webhook registration) | Check provider pod logs: `kubectl logs -n crossplane-system -l pkg.crossplane.io/revision=<name>` |
+| Claim stays `Unbound` with no events | XRD `claimNames` not defined, or the wrong API version used in the claim | Verify claim `apiVersion` matches the XRD group and version; confirm XRD has `claimNames` set |
+| XR `Ready=False` after all MRs are `Ready=True` | No `function-auto-ready` in the pipeline, or a readiness check is failing | Add `function-auto-ready` as the last pipeline step, or inspect `kubectl describe` on the XR for readiness condition details |
+
+### Diagnose each
+
+```bash
+# Check the health of all installed packages (providers, functions, configurations)
+kubectl get providers,functions,configurations -o wide
+
+# See why a specific provider is not healthy
+kubectl describe provider provider-kubernetes
+
+# Inspect XRD establishment status
+kubectl get xrd -o wide
+kubectl describe xrd xapps.platform.example.org
+
+# Check core controller logs for reconciliation errors
+kubectl logs -n crossplane-system -l app=crossplane --tail=100
+
+# Trace an XR through the reconciliation chain
+kubectl describe xapp <name>
+kubectl get managed -o wide
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Draw the four layers of the Crossplane architecture from memory, naming the resource type at each layer and whether it is namespaced or cluster-scoped.
+2. Explain the difference between an XRD, an XR, and an XRC — what creates each one, and who interacts with each.
+3. Describe what the Crossplane core controller does versus what a provider controller does.
+4. Explain the three package types (`Provider`, `Configuration`, `Function`) and what each installs when applied.
+5. State the two key status conditions on an XR and what each one means operationally.
+6. Explain why claims allow multi-tenancy — what isolation mechanism makes this work.
+7. Describe the reconciliation flow from the moment a developer applies an XRC to when the external resource is created.
+8. Explain what `referenceable: true` means on an XRD version and why only one version can hold it at a time.
+
+➡ Next: Module 2 — Managed Resources

@@ -195,3 +195,47 @@ This unification is why Tokio and Glommio moved to io_uring backends: one pollin
 ```
 
 The next module dissects the ring buffer layout: SQE and CQE structure fields, the mmap offsets, and the memory ordering guarantees that make it safe without locks.
+
+---
+
+## Debugging Linux I/O Model Selection
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `epoll_wait` returns `ENOSYS` | Very old kernel (<2.5.44) | Check `uname -r`; upgrade kernel or fall back to `select`/`poll` |
+| `select` returns nothing despite data available | fd >= `FD_SETSIZE` (1024) | Switch to `poll` or `epoll`; increase `FD_SETSIZE` as a temporary workaround |
+| `O_NONBLOCK` recv burns 100% CPU | Busy-wait loop with no yield | Add `epoll_wait` between retries; a tight O_NONBLOCK loop is not a valid async model |
+| POSIX `aio_read` appears synchronous | glibc POSIX AIO uses a hidden thread pool — it IS synchronous under the hood | Use Linux kernel AIO (`io_submit`) with `O_DIRECT` for files, or io_uring for unified async |
+| `io_uring_setup` returns `ENOSYS` | Kernel version < 5.1 | Check `uname -r`; io_uring requires Linux 5.1+; Ubuntu 22.04 ships 5.15 |
+| `io_uring_setup` returns `EPERM` | Running in a container with seccomp blocking `io_uring_setup` | Check seccomp profile; add `io_uring_setup`, `io_uring_enter`, `io_uring_register` to the allowlist |
+| Regular file fd always returns EPOLLIN immediately | epoll does not support real async for regular files; they always report ready | Use io_uring or a thread pool for regular file I/O; epoll is designed for sockets and pipes |
+
+### Diagnose each
+
+```bash
+# Check kernel version for io_uring support
+uname -r   # need 5.1+ for base, 5.5+ for sockets, 5.19+ for multishot
+
+# Count epoll_wait calls per second
+perf stat -e syscalls:sys_enter_epoll_wait -p <pid> sleep 5
+
+# Check if io_uring syscalls are blocked by seccomp
+strace -e io_uring_setup,io_uring_enter,io_uring_register ./myapp 2>&1 | head -5
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain why a server with 10,000 connections cannot use blocking I/O with one thread per connection — what resource limits make this impractical?
+2. What does `O_NONBLOCK` do when `recv` is called and no data is available, and why is a pure busy-wait loop unacceptable?
+3. Describe the two modes of `epoll` (edge-triggered vs level-triggered) and explain the bug you get if you use ET but only partially drain the socket buffer.
+4. Why does `epoll_ctl(EPOLL_CTL_ADD)` need to be called only once, while `select` requires the entire fd set to be rebuilt on every call?
+5. What is the fundamental problem with POSIX AIO as implemented in glibc on Linux, and why does it not achieve true kernel-level async I/O?
+6. State the kernel version requirement for base io_uring support and name two additional features that require later kernels.
+7. How does io_uring reduce syscall overhead compared to epoll for the same number of I/O operations — what is the minimum syscall count per request with SQPOLL enabled?
+8. What is the VFS bottleneck for async file I/O, and how does io_uring solve it by unifying file and network I/O under one model?
+
+➡ Next: Module 02 — io_uring Architecture: Rings, Structures, and Setup

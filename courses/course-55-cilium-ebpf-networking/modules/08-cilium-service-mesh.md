@@ -333,3 +333,52 @@ curl localhost:9901/stats/prometheus | grep envoy_cluster_upstream_rq_total
 - `CiliumEnvoyConfig` allows direct xDS configuration of the per-node Envoy, enabling canary deployments, retries, and circuit breaking without Istio.
 - The Kubernetes Gateway API is the recommended ingress mechanism in Cilium ≥ 1.14, replacing both Kubernetes Ingress and Cilium-specific annotations.
 - L7 load balancing for gRPC and HTTP/2 requires routing through Envoy; annotate the Service with `service.cilium.io/envoy-lb=true`.
+
+## Debugging Cilium Service Mesh
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| mTLS connections fail with "certificate verify failed" | SPIRE server not running or SPIFFE trust domain mismatch between clusters | Check `kubectl -n kube-system get pods -l app=spire-server`; verify trust domain in SPIRE config |
+| `cilium monitor --type=auth` shows auth failures for expected connections | The `authentication.mode: required` policy is enforced but one side doesn't have SPIRE running | Enable SPIRE on both source and destination nodes before applying the mTLS policy |
+| CiliumEnvoyConfig changes have no effect | The Envoy xDS update hasn't been pushed; the CEC namespace/service selector doesn't match | Check `kubectl -n kube-system logs ds/cilium | grep envoy`; verify `spec.services` matches the service name and namespace exactly |
+| Ingress with `ingressClassName: cilium` has no external IP | Cilium Ingress controller not enabled or `ingressController.enabled=false` in Helm | Upgrade Cilium with `--set ingressController.enabled=true` |
+| Gateway API HTTPRoute is not routing traffic | GatewayClass `io.cilium/gateway-controller` not created or gateway controller not running | Apply the GatewayClass resource; verify `cilium status` shows Gateway API support enabled |
+| Canary traffic split shows 100% going to one backend | Envoy weighted cluster weights sum is wrong or CiliumEnvoyConfig has a syntax error | Verify `weight` values in the `weighted_clusters` list sum to 100; check Envoy admin for route config |
+| L7 LB for gRPC traffic load-balances at connection level, not stream level | Service is not annotated `service.cilium.io/envoy-lb: "true"` or `appProtocol` is not set | Add the annotation and set `appProtocol: kubernetes.io/h2c` on the port spec |
+
+### Diagnose each
+
+```bash
+# Check per-node Envoy instances are running
+kubectl -n kube-system get pods -l app.kubernetes.io/name=cilium-envoy
+
+# Check mTLS authentication events
+kubectl -n kube-system exec ds/cilium -- cilium monitor --type=auth
+
+# View Envoy admin stats for a specific cluster
+kubectl -n kube-system port-forward ds/cilium-envoy 9901:9901 &
+curl -s localhost:9901/stats/prometheus | grep envoy_cluster_upstream_rq
+
+# Check if Gateway API is enabled
+kubectl get gatewayclass cilium -o jsonpath='{.status.conditions}'
+
+# Check CiliumEnvoyConfig status and applied resources
+kubectl get ciliumenvoyconfig -A
+kubectl -n kube-system logs ds/cilium | grep -i "envoy\|xds" | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the sidecar model vs the Cilium service mesh model and name three resource overhead costs that sidecars add.
+2. Describe how Cilium uses per-node Envoy instances rather than sidecar Envoy instances and explain the per-node vs per-pod granularity tradeoff.
+3. Explain what SPIFFE identities are, how Cilium derives them from endpoint identities, and why no separate certificate management system is needed.
+4. Write the `CiliumNetworkPolicy` snippet that requires mTLS authentication on port 8080 for connections from `app=checkout`.
+5. Explain what `CiliumEnvoyConfig` allows you to configure and describe how to implement a 90/10 canary traffic split using it.
+6. Explain the difference between `Ingress` with `ingressClassName: cilium` and a Gateway API `Gateway` + `HTTPRoute`, and name two features that Gateway API adds.
+7. Describe what `service.cilium.io/envoy-lb: "true"` enables for gRPC services and explain why L4 BPF load balancing is insufficient for gRPC streams.
+8. Explain what traffic mirroring via Gateway API `RequestMirror` does and describe how to use it to test a canary without affecting production traffic.
+9. Describe how Hubble observability changes with the service mesh enabled and name the additional Envoy metrics you can scrape from the per-node Envoy admin port.
+
+➡ Next: Challenge 01 — L7 Policy Enforcement

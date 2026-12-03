@@ -267,3 +267,50 @@ Since Rust 1.75, return-position `impl Trait` and `async fn` in traits are stabl
 | `spawn_blocking` | Offload CPU-bound or blocking-I/O work off the async pool |
 
 **Next:** Module 03 covers structured error handling — `thiserror`, `anyhow`, and designing error hierarchies for APIs.
+
+## Debugging Async Tokio
+
+Async bugs are silent — the program compiles but tasks hang, stall, or consume 100% CPU with no output.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| "future cannot be sent between threads safely" compile error | Future holds a non-`Send` type (`Rc`, `RefCell`, mutex guard) across `.await` | Replace `Rc` with `Arc`; drop mutex guards before `.await` points |
+| All Tokio tasks hang; no progress | Blocking call on a worker thread starving the event loop | Move blocking I/O or CPU work to `spawn_blocking`; never call `std::thread::sleep` in async code |
+| `mpsc::Sender::send` returns `Err` unexpectedly | Receiver was dropped; channel closed from the consumer side | Handle `SendError` explicitly; restructure to ensure the receiver outlives all senders |
+| `select!` branch fires but expected result is missing | Cancelled future was not cancellation-safe; partial read lost | Use cancellation-safe primitives; buffer received data before `.await` |
+| Tokio panics: "Cannot start a runtime from within a runtime" | `block_on` called inside an async context | Use `spawn_blocking` for synchronous work; restructure to avoid nested runtime creation |
+| Custom `Future` impl returns `Pending` but is never polled again | Waker not registered before returning `Pending` | Call `cx.waker().wake_by_ref()` after registering an I/O interest; always register before returning `Pending` |
+| `broadcast` receiver misses early messages | Receiver subscribed after messages were already sent | Use `watch` channel for latest-value semantics; subscribe before the sender starts emitting |
+
+### Diagnose each
+
+```bash
+# Enable Tokio Console for task-level debugging
+# In Cargo.toml: tokio-console = "0.1"
+# In main: console_subscriber::init();
+TOKIO_CONSOLE_BIND=127.0.0.1:6669 cargo run
+
+# In another terminal:
+tokio-console
+
+# Detect blocking-in-async via Tokio instrumentation
+RUST_LOG=tokio=trace cargo run 2>&1 | grep -E "blocking|block_on|poll took"
+
+# Verify Send bounds at compile time
+cargo check 2>&1 | grep -E "Send|Sync|not satisfied"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the `Future` trait: what `poll` returns, what a waker does, and why a future is only polled again after its waker fires.
+2. Sketch the state machine that `async fn read_two(r) -> (u8, u8)` desugars into and explain why `Pin<&mut Self>` is required by `poll`.
+3. Describe the Tokio runtime architecture: the executor thread pool, the reactor (epoll/kqueue), and the timer wheel.
+4. Explain the difference between `tokio::spawn` and `tokio::task::spawn_local` and state when you use each.
+5. Compare `mpsc`, `oneshot`, `broadcast`, and `watch` channels: their producer/consumer topology and the right use case for each.
+6. Explain what cancellation safety means in the context of `select!` and state whether `mpsc::Receiver::recv` is cancellation-safe.
+7. Explain why calling `std::thread::sleep` inside a Tokio async task is dangerous and state the correct alternative.
+8. Describe two-phase borrowing in NLL and give an example where it allows code that strict borrow rules would reject.
+
+➡ Next: Module 3 — Error Handling Patterns

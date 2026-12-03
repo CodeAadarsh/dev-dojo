@@ -186,3 +186,50 @@ kubectl describe object team-a-configmap
 # Fix: check provider SA ClusterRoleBinding and add missing verbs/resources
 kubectl logs -n crossplane-system -l pkg.crossplane.io/revision=provider-kubernetes-* --tail=50
 ```
+
+## Debugging provider-kubernetes
+
+Most `Object` failures are RBAC-related: the provider's ServiceAccount lacks permission to create or update the target resource type.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Object `Synced=False` with "forbidden" | Provider SA lacks the verb or resource in its ClusterRole | Check provider logs for the exact RBAC error; add missing verbs/resources to the ClusterRole bound to the provider SA |
+| Object reconciles successfully but the managed resource keeps reverting | Someone is modifying the Kubernetes resource directly; `Object` default policy reverts drift | Add `managementPolicies: [Observe]` if you want read-only, or accept that Crossplane is the source of truth |
+| Object `Ready=False` indefinitely | The manifest contains a resource type that doesn't exist in the target cluster (missing CRD) | Verify the CRD for the resource in `spec.forProvider.manifest` is installed: `kubectl get crd <name>` |
+| `references` patch not resolving | The referenced ConfigMap or Secret doesn't exist yet, or `fieldPath` is wrong | Check Object events for the reference resolution error; ensure the referenced resource exists before the Object is created |
+| Remote cluster Object failing to connect | kubeconfig Secret is missing or the referenced key name is wrong | Verify the Secret exists in `crossplane-system` and the key matches `spec.credentials.secretRef.key` in the ProviderConfig |
+| Object created in wrong namespace | `spec.forProvider.manifest.metadata.namespace` not patched from the claim's namespace | Add a `FromCompositeFieldPath` patch that copies `spec.claimRef.namespace` to the manifest namespace |
+| Provider pod not starting after installation | SA token volume mount failing — missing RBAC for the SA itself | Check if the provider SA has permission to get its own token; verify `DeploymentRuntimeConfig` references the correct SA name |
+
+### Diagnose each
+
+```bash
+# List all Objects across all namespaces with sync/ready status
+kubectl get object -A -o wide
+
+# See why a specific Object is failing
+kubectl describe object <name>
+
+# Check the provider SA's effective permissions
+kubectl auth can-i create configmaps \
+  --as=system:serviceaccount:crossplane-system:provider-kubernetes
+
+# View provider pod logs for RBAC errors
+kubectl logs -n crossplane-system \
+  -l pkg.crossplane.io/revision=provider-kubernetes-* --tail=100
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain what `provider-kubernetes` does differently from a cloud provider — what system does it call, and what is its single Managed Resource type?
+2. Describe what `InjectedIdentity` means in a ProviderConfig for in-cluster access and why no Secret is needed.
+3. Explain the relationship between the `Object`'s `metadata.name` and `spec.forProvider.manifest.metadata.name` — are they the same?
+4. Describe how `spec.references` works and give a use case that eliminates the need for EnvironmentConfig.
+5. Explain what `managementPolicies: [Observe]` does for an `Object` and when you would choose it.
+6. Describe how connection details flow from an existing Kubernetes Secret through an `Object` up to a claim.
+7. Explain why the provider's ServiceAccount needs cluster-level RBAC and what the minimum permission scope should be in production.
+8. Describe how to use `Object` resources inside a Composition — what base spec is required?
+
+➡ Next: Module 6 — provider-helm

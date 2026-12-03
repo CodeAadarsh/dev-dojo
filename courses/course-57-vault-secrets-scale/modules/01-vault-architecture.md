@@ -242,3 +242,54 @@ For CE Vault, standby nodes forward all requests to the leader. Performance stan
 - Raft is the recommended storage backend: no external dependency, quorum-based HA, built-in snapshots.
 - Audit devices are synchronous write-ahead: Vault rejects requests rather than silently dropping audit events.
 - The request pipeline is: TLS → rate limit → pre-audit → auth → policy → backend → post-audit → response.
+
+
+## Debugging Vault Architecture and Seal
+
+Most Vault startup failures are seal-related or storage-related—the two must be diagnosed independently because a sealed Vault returns 503 for every request.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `vault status` returns `connection refused` | Vault process not running or listener TLS mismatch | Check pod logs; verify `tls_cert_file` and `tls_key_file` paths exist |
+| `vault status` shows `Sealed: true` after restart | Auto-unseal KMS unreachable or credentials expired | Check cloud KMS connectivity; verify IAM role or access key on the Vault pod |
+| `Error initializing HA storage: leader not found` | Raft cluster joining wrong peer address | Verify `retry_join.leader_api_addr` matches `api_addr` of existing peers |
+| Vault initialised but `vault operator unseal` fails | Wrong unseal key share provided | Check key share count (`-key-threshold`); ensure correct PGP-decoded key |
+| Audit log writes failing | Audit file backend disk full or permissions wrong | Check disk usage; ensure Vault process user owns the audit log path |
+| Vault pod keeps restarting with `SIGKILL` | OOM: Vault cache size too large | Set `cache_size` in config; ensure `limits.memory` ≥ 512Mi |
+| Requests return 429 Too Many Requests | Rate limiting enabled with low `rate` | Tune `listener.tcp.max_request_size` and rate limit policy |
+| `vault operator raft list-peers` shows stale node | Dead node not removed; Autopilot not configured | Enable Autopilot: `vault operator raft autopilot set-config -cleanup-dead-servers=true` |
+
+### Diagnose each
+
+```bash
+# Check seal status and storage backend health
+vault status -format=json | jq '{sealed: .sealed, ha_enabled: .ha_enabled, active_node: .active_node}'
+
+# Check Raft peers
+vault operator raft list-peers
+
+# Inspect audit log for recent errors
+tail -100 /vault/logs/audit.log | jq '.type' | sort | uniq -c
+
+# Check KMS auto-unseal connectivity (AWS example)
+aws kms describe-key --key-id <vault-kms-key-id> --region <region>
+
+# View Vault pod logs filtered for errors
+kubectl logs -n vault vault-0 | grep -i "error\|fatal\|panic" | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What is the Vault barrier, and why does encrypting the storage backend with the barrier key mean a compromised Consul cluster is not a secret leak?
+2. Describe the difference between an unseal key and an auto-unseal configuration. When would you use each?
+3. What is the minimum number of Raft nodes for a quorum-tolerant cluster that can survive one node failure?
+4. A Vault pod restarts and returns 503. What is the first command you run, and what output tells you if it is a seal issue?
+5. What are Vault audit devices and why does Vault reject requests when all audit devices fail to write?
+6. What happens to in-flight requests when the Vault leader steps down during a Raft election?
+7. The Vault request pipeline runs: TLS → rate limit → pre-audit → auth → policy → backend → post-audit → response. At which step does a 403 `permission denied` error originate?
+8. You run `vault operator init -key-shares=5 -key-threshold=3`. How many unseal keys are required to unseal, and how many can be lost?
+9. What does `vault operator raft snapshot save` capture, and what does it NOT capture?
+
+➡ Next: Module 2 — Auth Methods (`02-auth-methods.md`)

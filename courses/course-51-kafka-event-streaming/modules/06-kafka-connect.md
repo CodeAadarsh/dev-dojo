@@ -173,3 +173,50 @@ Connect uses its own **Connect rebalance protocol** (similar to consumer groups)
 - Converters control serialization. `JsonConverter` with `schemas.enable=true` wraps payloads in a Connect envelope — usually not what downstream consumers want.
 - SMTs handle per-record transforms inline. Keep them lightweight; use Kafka Streams for logic.
 - Source EOS (Kafka 3.3+) wraps offset commit + produce in a Kafka transaction. Sink EOS requires idempotent writes in the target system.
+
+---
+
+## Debugging Kafka Connect
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Connector stuck in `FAILED` state | Task threw an unhandled exception | `GET /connectors/<name>/status` for the error message; fix root cause, then `POST /connectors/<name>/restart` |
+| Source task re-reading records after restart | Offset not committed before crash; at-least-once delivery | Expected with default config; enable source EOS (Kafka 3.3+) if idempotent downstream processing is not possible |
+| `JsonConverter` output has unexpected `schema` + `payload` wrapper | `schemas.enable=true` is the default | Set `value.converter.schemas.enable=false` for clean JSON output |
+| SMT silently dropping fields | `ReplaceField` with `include` whitelist not listing all needed fields | Test SMT chain with `debugexporter` on a local Collector; list exact fields in `include` |
+| Connect worker OOMing | Too many tasks or large in-memory buffers on a single worker | Add worker nodes; reduce `tasks.max` per connector; tune JVM heap (`KAFKA_HEAP_OPTS`) |
+| Debezium connector not capturing schema changes | `include.schema.changes=false` or DDL not in WAL | Enable `include.schema.changes=true`; ensure the Postgres replication slot is active and WAL level is `logical` |
+| Source EOS offset not committing | `transactional.id` collision between Connect workers | Ensure unique connector names across the cluster; check `exactly.once.source.support=enabled` on the worker config |
+
+### Diagnose each
+
+```bash
+# Connector status — always check this first
+curl http://connect:8083/connectors/postgres-source/status | jq .
+
+# List all connectors and their states
+curl http://connect:8083/connectors?expand=status | \
+  jq '.[] | {name: .status.name, state: .status.connector.state}'
+
+# Restart a failed connector
+curl -X POST http://connect:8083/connectors/postgres-source/restart
+
+# Check Connect worker logs for task-level errors
+kubectl logs -n kafka deploy/kafka-connect | grep -iE "error|exception|failed"
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the relationship between a Connector and its Tasks; state where connector configuration and offsets persist when workers restart.
+2. Name the three internal Kafka topics that Connect uses and state what each one stores.
+3. State what `JsonConverter` with `schemas.enable=true` wraps your payload in, and name the downstream symptom when consumers expect clean JSON.
+4. Describe the SMT chain execution order and name two built-in SMTs with their specific use cases.
+5. Explain source EOS in Connect (introduced in 3.3+): what is included in the same Kafka transaction as the produced records?
+6. State what happens to a Connect worker's tasks when that worker crashes, and what `scheduled.rebalance.max.delay.ms` prevents.
+7. State the difference between achieving exactly-once in a source connector versus a sink connector.
+
+➡ Module 07 — Schema Registry and Avro: schema evolution, compatibility modes, and subject naming.

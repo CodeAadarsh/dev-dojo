@@ -171,3 +171,50 @@ Before tuning any storage engine knob:
 4. Record `iostat` output for the entire test; compaction spikes are transient.
 5. Report p50, p95, p99 latency — averages hide compaction pauses.
 6. Run 3 identical tests and report the median — first run may hit cold caches.
+
+## Debugging Benchmarking
+
+Benchmarking failures are usually methodology errors — wrong I/O mode, cold cache, or not reaching steady state.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| fio IOPS much lower than the NVMe spec sheet | Running without `--direct=1`; measuring page cache not the device | Re-run with `--direct=1` and `--ioengine=libaio` |
+| pgbench TPS degrades after 10 minutes (not at steady state) | Autovacuum firing mid-test; buffer pool not warm | Warm up for 10 minutes; use `--no-vacuum` for insert-heavy tests |
+| Write amplification calculated as < 1× | Filesystem or device-level compression reducing physical writes | Measure on an uncompressed volume; account for compression ratio |
+| `iostat %util` at 100% but p99 latency only 5 ms | Device queue depth saturated; increasing iodepth would help | Increase `iodepth` in fio; check NVMe queue depth limits |
+| sysbench TPS much higher than pgbench for the same schema | Different transaction shapes and read/write ratios | Normalize by reads/writes per second, not raw TPS; use equivalent workload scripts |
+| p99 latency much worse than p50 during pgbench run | Compaction or checkpoint I/O spike during the test window | Report all latency percentiles; run separate read-only and write-only benchmarks |
+| Benchmark results not reproducible across runs | First run cold cache; second run hot cache; different system state | Always warm up; run 3 identical tests and take the median; use `--save-baseline` in Criterion |
+
+### Diagnose each
+
+```bash
+# Establish storage baseline with direct I/O
+fio --name=rand-read --ioengine=libaio --direct=1 --iodepth=32 \
+    --rw=randread --bs=4k --size=4g --numjobs=4 --runtime=60 --time_based \
+    --filename=/mnt/data/fio-test --output-format=json | jq '.jobs[0].read | {iops, "lat_p99_us": .lat_ns.percentile."99.000000"}'
+
+# Monitor iostat during pgbench to observe checkpoint and compaction spikes
+iostat -x 2 120 /dev/nvme0n1 &
+pgbench -c 20 -j 4 -T 120 --no-vacuum -U postgres benchdb
+
+# Calculate write amplification
+# device_wkB = sum of wkB/s × seconds from iostat
+# app_writes_KB = rows_inserted × avg_row_size_bytes / 1024
+# WA = device_wkB / app_writes_KB
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the three-layer benchmarking methodology and name the specific tool used at each layer.
+2. Explain why `fio --direct=1` gives a more accurate device baseline than buffered I/O mode.
+3. Describe step by step how to calculate write amplification from `iostat` output and application-level write counters.
+4. State the key `fio` output fields for a point-lookup workload model and explain what each field measures.
+5. Explain why running a pgbench test without warm-up gives misleading throughput results.
+6. Describe the `iostat` column signature you expect to see during a RocksDB leveled compaction event.
+7. Explain why average TPS is an insufficient benchmark metric and name the latency percentiles that matter most for OLTP SLAs.
+8. State the purpose of `black_box` in Criterion benchmarks and what happens if you omit it from a pure-compute benchmark.
+
+➡ Next: Challenge 1 — Storage Layer Analysis

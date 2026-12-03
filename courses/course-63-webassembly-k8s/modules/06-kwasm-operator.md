@@ -253,3 +253,54 @@ WASM modules typically use far less memory than containers — a simple HTTP han
 4. OCI artifacts for WASM contain `.wasm` blobs, not filesystem layers — this is what makes them so small.
 5. Memory limits via cgroups still apply; WASM modules typically need far less than containers.
 6. For local testing, kind node images with pre-installed shims skip the KWasm provisioner entirely.
+
+---
+
+## Debugging KWasm and WASM Pod Failures
+
+WASM pods have distinct failure modes compared to containers — most failures happen at the runtime layer, before the application starts.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Pod stuck `ContainerCreating` indefinitely | RuntimeClass handler not found in containerd's config | Check `/etc/containerd/config.toml` on the node for the `wasmtime` runtime entry; restart containerd if missing |
+| `Error: failed to create shim task` | Shim binary not in `/usr/local/bin` on the node | Re-run the KWasm provisioner: `kubectl annotate node <name> kwasm.sh/kwasm=true --overwrite` |
+| `RuntimeClass not found` when applying a Pod | KWasm operator installed but RuntimeClass resources were not created | Check KWasm operator logs: `kubectl logs -n kwasm deploy/kwasm-operator`; manually create RuntimeClass if needed |
+| Pod errors with `invalid magic number` | OCI artifact contains a Linux ELF binary, not a WASM module | Rebuild with `--target wasm32-wasip1`; verify the artifact media type with `oras manifest fetch` |
+| KWasm provisioner Job fails with `permission denied` | Node does not allow privileged DaemonSet-style Jobs | Check the KWasm `install` Job's service account and add necessary node-level permissions |
+| WASM Pod gets an IP but cannot connect to other services | CNI not configured for the RuntimeClass, or a NetworkPolicy blocks egress | Verify the RuntimeClass does not disable CNI; check for NetworkPolicy rules |
+| `oras pull` works but `kubectl run` fails to pull the OCI artifact | Registry credentials missing from the Pod spec | Add `imagePullSecrets` to the Pod spec or the ServiceAccount |
+| kind WASM node fails: `no such runtime handler: spin` | Using a standard kind node image instead of the SpinKube node image | Use `ghcr.io/spinkube/containerd-shim-spin/node:v0.17.0` as the kind node image |
+
+### Diagnose each
+
+```bash
+# Check which shims are installed on a node
+kubectl debug node/<node-name> -it --image=busybox -- ls /usr/local/bin | grep shim
+
+# Check containerd config for runtime entries
+kubectl debug node/<node-name> -it --image=busybox -- cat /etc/containerd/config.toml
+
+# Check KWasm provisioner job status and logs
+kubectl get jobs -n kwasm
+kubectl logs -n kwasm job/<node-name>-provision-kwasm
+
+# Check available RuntimeClasses
+kubectl get runtimeclass
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the full call chain from `kubectl apply -f pod.yaml` to the WASM module executing — name each component: kubelet, containerd, shim, and runtime.
+2. What does the KWasm provisioner Job actually do on a node — what files does it install and what config does it modify?
+3. What is the `RuntimeClass` resource: which field in the Pod spec references it, and which field in the RuntimeClass links it to a containerd shim handler?
+4. Describe two ways to run WASM Pods in a local kind cluster, and state which one requires the KWasm operator.
+5. Can a WASM Pod and a container Pod share a Kubernetes Service and be in the same EndpointSlice? What do they share and what do they not share?
+6. How are `resources.requests` and `resources.limits` enforced for WASM Pods — what mechanism applies them?
+7. Explain what an OCI artifact for WASM contains and how it differs from a standard OCI container image with filesystem layers.
+8. What must you do if the KWasm provisioner runs but the WASM Pod still fails with `failed to create shim task`?
+
+➡ Next: Module 07 — WASM vs Containers: Startup Time, Memory, Isolation, and Use Cases

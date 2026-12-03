@@ -333,3 +333,59 @@ vault operator raft autopilot set-config \
 - Snapshot restore is a full state replacement — all tokens and leases after the snapshot are invalidated.
 - CE standbys forward all requests to the leader; design your load balancer to route to the active node only.
 - DR replication (Enterprise) enables cross-region failover; performance replication enables read scaling.
+
+
+## Debugging Vault High Availability
+
+HA failures in Vault cluster around Raft quorum loss, snapshot restore mistakes, and auto-unseal connectivity—the distinction between a performance standby and an active node is critical to understand before troubleshooting.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| All Vault nodes show `Standby` after restart | Raft election did not complete; quorum not reached | Check that ≥ 2 of 3 nodes are healthy; inspect `vault operator raft list-peers` |
+| `vault operator raft join` fails with `invalid join token` | Node using wrong `leader_api_addr` | Ensure `leader_api_addr` in config matches the active node's `api_addr` |
+| Raft snapshot restore fails with `error restoring snapshot` | Snapshot taken from a different cluster (different node IDs) | Only restore a snapshot to the same cluster; verify cluster ID matches |
+| After snapshot restore, all client tokens are invalid | Snapshot predates the token creation; tokens not in snapshot state | Re-auth all clients after restore; notify application teams |
+| Performance standby returns stale reads | Standby serving reads without forwarding to leader | Use `X-Vault-Index` header for read-after-write consistency |
+| Auto-unseal fails after node replacement | New node can reach KMS but Vault config uses wrong key ID | Update `seal` block in config with correct KMS key; restart |
+| Raft `dead_server_last_contact_threshold` not expiring | Autopilot `cleanup-dead-servers` not enabled | Enable: `vault operator raft autopilot set-config -cleanup-dead-servers=true` |
+| Snapshot CronJob creates 0-byte file | Vault token used by CronJob expired | Renew or re-generate the token used in `VAULT_TOKEN` env var |
+
+### Diagnose each
+
+```bash
+# Check cluster status and leader
+vault status -format=json | jq '{sealed, ha_enabled, is_performance_standby, active_node}'
+
+# List Raft peers and their health
+vault operator raft list-peers
+
+# Check Autopilot health
+vault operator raft autopilot state
+
+# Verify snapshot integrity
+vault operator raft snapshot save /tmp/vault-backup.snap
+ls -lh /tmp/vault-backup.snap  # should be non-zero
+
+# Restore snapshot (dry run: inspect before applying)
+vault operator raft snapshot restore -force /tmp/vault-backup.snap
+
+# Check leader election logs on all nodes
+kubectl logs -n vault vault-0 | grep -i "leader\|raft\|election" | tail -20
+kubectl logs -n vault vault-1 | grep -i "leader\|raft\|election" | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. A 3-node Raft cluster loses 2 nodes simultaneously. What is the cluster state and can it recover without operator intervention?
+2. What is the difference between a Vault standby node and a performance standby node?
+3. `vault operator raft snapshot save` succeeds. What does the snapshot include, and what does it NOT include?
+4. After restoring a Raft snapshot, why are all issued tokens after the snapshot timestamp invalid?
+5. How does auto-unseal differ from manual unseal in terms of restart automation and security model?
+6. What is `X-Vault-Index` and when does a client need to use it?
+7. A Raft node was removed from the cluster but still appears in `vault operator raft list-peers`. What command cleans this up?
+8. Vault Enterprise DR replication operates at the cluster level, not the token level. What does this mean for token validity at the DR site during a failover?
+9. How many nodes should you deploy in production, and why is an even number problematic for Raft quorum?
+
+➡ Next: Challenge 01 — Kubernetes Auth Configuration (`challenges/01-k8s-auth-configure/`)

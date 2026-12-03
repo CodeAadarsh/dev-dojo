@@ -235,3 +235,50 @@ The Rustonomicon (`https://doc.rust-lang.org/nomicon/`) is the official guide to
 | Borrow checker | Use-after-free, data races, dangling refs (safe code only) | Zero cost |
 
 **You have completed the Rust for Cloud-Native Engineering course.** The 8 challenges ahead test everything from lifetime puzzle-solving to building a kube-rs operator. Each ships a failing Cargo project — make the tests pass.
+
+## Debugging Memory Safety Audits
+
+Memory safety failures surface silently — the program compiles, appears to work in tests, but corrupts memory or crashes in production under optimizer or platform changes.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Miri reports "use of uninitialized memory" | `MaybeUninit<T>` written partially; `assume_init()` called too early | Write all fields before calling `assume_init()`; use `MaybeUninit::zeroed()` for zero-initialization |
+| Miri reports "stacked borrows violation" | Two mutable raw pointers alias the same memory location | Restructure for unique ownership; use `UnsafeCell` for interior mutability with raw pointers |
+| ASan reports "heap-use-after-free" in a release build that passes debug tests | Compiler optimized away the use in debug mode; UB exposed by optimizer | Run all tests under ASan in debug mode too; fix the underlying ownership invariant |
+| `cargo-geiger` shows 0/0 unsafe but crate behaves unsafely | Unsafe is in a dependency, not the crate itself | Run `cargo geiger --all-deps`; audit every `☢️` crate in the report |
+| `#![forbid(unsafe_code)]` causes compile error in a crate that needs raw I/O | Direct `unsafe` needed for a specific system call or FFI | Move the unsafe code to a small dedicated sub-crate without `forbid`; keep the main crate clean |
+| Miri is too slow; CI times out on a large test suite | Miri runs all tests at 100–1000× slowdown | Run only tests in a `miri_tests::` module; exclude IO-heavy integration tests with `#[cfg(not(miri))]` |
+| `transmute` from a C struct produces garbage values | Struct padding differences between Rust and C layouts | Add `#[repr(C)]` to the Rust struct; use `bindgen` to generate correct layout; validate with `std::mem::size_of` |
+
+### Diagnose each
+
+```bash
+# Run only unsafe-focused tests under Miri
+cargo +nightly miri test miri_tests 2>&1 | grep -E "error|UB|ok|FAILED"
+
+# Full unsafe surface report including transitive dependencies
+cargo install cargo-geiger
+cargo geiger --all-deps 2>/dev/null | grep -E "☢|Functions|Expressions"
+
+# AddressSanitizer on Linux
+RUSTFLAGS="-Z sanitizer=address" cargo +nightly test \
+  --target x86_64-unknown-linux-gnu 2>&1 | grep -E "ERROR|SUMMARY|PASSED"
+
+# Check struct layout and padding
+cargo +nightly rustc -- -Z print-type-sizes 2>&1 | grep -E "size|align|padding"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. List the seven most common memory safety bugs in C/C++ from this module and state which are impossible in safe Rust and why.
+2. Explain what Miri is, what IR it interprets, and what the stacked borrows model enforces for raw pointer aliasing.
+3. Describe three categories of UB that Miri detects that the Rust compiler alone does not catch at compile time.
+4. Explain the difference between Miri and ASan: what each catches, their performance overhead, and when to use each in CI.
+5. Explain what `cargo-geiger` measures and state four categories of unsafe items in dependencies that warrant manual code review.
+6. Describe the safety invariant for `MaybeUninit<T>`: when it is safe to call `assume_init()` and what happens if you call it too early.
+7. Explain `#![forbid(unsafe_code)]`: what it does, in which crates you should use it, and how to handle the case where a dependency requires unsafe.
+8. Walk through the use-after-free example from this module involving a `Vec` raw pointer and explain precisely which line introduces UB and why Miri flags it.
+
+➡ Next: Module 9 Challenges — Memory Safety Practice

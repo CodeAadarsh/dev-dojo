@@ -337,3 +337,51 @@ Tetragon requires `CONFIG_LSM=bpf` in the kernel config (available in kernels �
 - `security_bprm_check` is the correct LSM hook for exec monitoring — it fires before the binary is loaded, with no race condition.
 - The `FollowFD` action tracks file descriptors across open/read/write syscalls, correlating operations across BPF programs.
 - Tetragon events include the full process tree with pod metadata — no post-processing enrichment step needed.
+
+## Debugging Tetragon Runtime Security
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `tetra status` shows BPF programs not loaded | Kernel lacks `CONFIG_LSM=bpf` or kernel version < 5.7 for LSM hooks | Check `uname -r` and `cat /boot/config-$(uname -r) | grep CONFIG_LSM`; upgrade kernel if needed |
+| TracingPolicy applied but no events appear in `tetra getevents` | The `matchArgs` selector is too restrictive and no kernel calls match; or the kprobe function name is wrong | Test with an empty selector first; verify the kernel function name with `cat /proc/kallsyms | grep <func>` |
+| Sigkill action fires but process is not killed | The kprobe is on a kretprobe (function return); the process already executed by the time Sigkill is sent | Attach to the entry point (kprobe, not kretprobe) or use an LSM hook that fires before execution |
+| `security_bprm_check` hook fires but shell binary still runs | A race condition between the hook and binary loading; the hook is on the wrong kernel function | Use `security_bprm_check` with `syscall: false`; confirm it's being hit with a Post action first before adding Sigkill |
+| Tetragon events missing Kubernetes pod metadata | Pod metadata enrichment failed; cilium-agent not running or Tetragon cannot access the K8s API | Check tetragon-agent logs for "failed to get pod" errors; verify RBAC for the tetragon service account |
+| FollowFD action misses some read events | `argFd` index is wrong; the returned fd from `openat` is tracked at the wrong argument position | For `openat`, the return value is the fd; use `kretprobe` with `argFd` pointing to the return value |
+| TracingPolicy rejects with "unknown field" | CRD version mismatch; applying a Tetragon 1.2 policy to a Tetragon 1.0 agent | Match the TracingPolicy API version to the installed Tetragon version |
+
+### Diagnose each
+
+```bash
+# Check which BPF programs Tetragon has loaded
+kubectl -n kube-system exec ds/tetragon -- tetra status
+
+# Stream exec events in compact format for a specific namespace
+kubectl -n kube-system exec ds/tetragon -- \
+  tetra getevents --namespace <namespace> -o compact
+
+# Check if the target kernel function exists (required before writing a kprobe)
+kubectl -n kube-system exec ds/tetragon -- \
+  grep security_bprm_check /proc/kallsyms
+
+# Check tetragon-agent logs for errors
+kubectl -n kube-system logs ds/tetragon | grep -E "error|Error|failed" | tail -20
+
+# Verify Tetragon's RBAC can access pod metadata
+kubectl auth can-i get pods --as=system:serviceaccount:kube-system:tetragon
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the key architectural difference between Tetragon and Falco in terms of where enforcement decisions are made.
+2. Explain why `security_bprm_check` is the correct LSM hook for blocking `execve` and what would go wrong using a kprobe on `sys_execve` with Sigkill.
+3. Write a `TracingPolicy` that monitors all `openat` syscalls for files under `/etc/ssh/` and emits a `Post` event (no enforcement).
+4. Explain what `matchNamespaceChanges` and `matchCapabilityChanges` selectors detect and what real-world attack they catch.
+5. Describe the `FollowFD` action: what it tracks, across which syscalls, and why it's needed to correlate an `openat` and a subsequent `read`.
+6. Explain the difference between a TracingPolicy and a TracingPolicyNamespaced and give the use case for each.
+7. Walk through the Tetragon event JSON structure for a process execution event and name the five fields that give you the full process tree with pod context.
+8. Explain why kprobes are fragile across kernel versions while LSM hooks are stable, and give a concrete example of a kprobe that would break on a minor kernel update.
+
+➡ Next: Module 8 — Cilium Service Mesh

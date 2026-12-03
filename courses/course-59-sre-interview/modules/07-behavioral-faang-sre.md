@@ -138,3 +138,49 @@ Your leverage: production experience with K8s, observability (LGTM stack), on-ca
 | "How do you balance feature work and reliability work?" | Prioritization, error budget policy |
 | "Tell me about a time you failed" | Self-awareness, learning from mistakes |
 | "Why SRE instead of SWE?" | Career intentionality, genuine interest in reliability |
+
+## Debugging Interview Preparation
+
+Behavioral interview failures are almost always structural — either the answer lacks quantified results, attributes team work to "we" instead of "I", or the STAR format breaks down in the action section.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Answer ends without a metric | Result section uses adjectives ("much better", "significantly improved") | For every story, identify one number: MTTR in minutes, error rate drop in %, toil hours saved per month |
+| Interviewer asks "what did you specifically do?" | Action section said "we" throughout — the interviewer can't tell what your contribution was | Rewrite the A section using "I"; reserve "we" for team context, not personal action |
+| Answer runs over 5 minutes | Situation and task sections are too long; backstory eating into action and result | STAR is 1–2 sentences per section for S and T; 3–5 sentences for A; 2 sentences for R |
+| "Tell me about a time you failed" draws a blank | No prepared failure story with a learning outcome | Prepare one story where you made a wrong call, explain what data you lacked, and state what you'd do differently |
+| Interview questions run out before the end of the slot | Interviewer's questions exhausted; no questions asked to the interviewer | Prepare 3 high-signal questions per target company (see Module 8); asking good questions demonstrates operational depth |
+| Compensation negotiation ends at first offer | First offer accepted without counter — left money on the table | Practice the counter script: "I'm excited about this role; I've benchmarked the market and believe X is fair — is there flexibility?" |
+| Disagreement story comes across as combative | The story focuses on proving the other side wrong rather than on the data-driven process | Reframe: "I brought data, not opinion, and said I'd commit to the team's decision" — the outcome is a team win |
+
+### Diagnose each
+
+```bash
+# Review and rehearse: time yourself on 3 key behavioral stories
+# Target: S+T in <30 seconds, A in <90 seconds, R in <30 seconds total
+
+# Verify your metrics are real: check production logs/dashboards before the interview
+kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes | \
+  jq '.items[] | {name: .metadata.name, cpu: .usage.cpu}'
+
+# Confirm on-call page counts for quantifying toil reduction
+kubectl get events --all-namespaces \
+  --field-selector reason=BackOff \
+  --sort-by=.lastTimestamp | wc -l
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the four STAR components and their ideal length for an SRE behavioral answer — which section must contain at least one quantified metric?
+2. Walk through the canonical "major incident you led" story structure — name the five elements that must appear in the answer.
+3. Walk through the canonical "reduced toil" story structure — what four things must you quantify to make the answer convincing?
+4. Explain the "disagree and commit" principle — what does a strong behavioral answer about disagreement demonstrate to the interviewer?
+5. Name five of the ten behavioral questions from the question bank and state which SRE competency each one tests.
+6. Write a high-signal question you would ask a Grafana Labs interviewer that demonstrates you understand their multi-product reliability challenge.
+7. Explain the compensation negotiation principle "never give the first number" — what should you say instead when asked for expected CTC?
+8. Describe what makes a question to the interviewer "low signal" — give two examples of questions to avoid and explain why.
+9. State the SRE-2 compensation benchmarks for your top two target companies in India — what sources would you use to verify these numbers?
+
+➡ Next: Module 8 — Company-Specific Deep Dive

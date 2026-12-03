@@ -89,3 +89,47 @@ For a 100 M row table, the covering index reduces I/O from gigabytes to kilobyte
 - **Why is a wide primary key bad in InnoDB?** Every secondary index stores the PK value in its leaves. A UUID PK (16 bytes) vs integer PK (4 bytes) = 4× leaf storage, more cache pressure.
 - **Why does random insert order fragment the tree?** Inserts into the middle of the key space cause mid-page splits, leaving pages ~50% full. Sequential inserts (auto-increment PK) fill pages to `fillfactor` before splitting.
 - **Write amplification from splits**: a single key insert may trigger a page split, dirtying 2–3 pages and generating WAL records for each. Under heavy random write load, this amplification is significant.
+
+## Debugging B-Tree Indexes
+
+Symptoms in this module arise from split fragmentation, planner misconfiguration, and double-lookup overhead.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Index scan slower than sequential scan on a large range | High selectivity negated by random page cost; index not covering | Tune `random_page_cost` to storage type (1.1 SSD, 4.0 HDD); create covering index |
+| INSERT throughput degrades over time under random keys | Page fragmentation from mid-range splits leaving pages ~50% full | Use sequential PK (`BIGSERIAL`); rebuild with `REINDEX CONCURRENTLY` |
+| Secondary index queries slow on InnoDB | Double lookup: secondary leaf → clustered index by PK | Create covering index with all queried columns to avoid heap lookup |
+| Index-only scan not chosen despite covering index | Visibility map not updated; Postgres falls back to heap check | Run `VACUUM` on the table to mark pages as all-visible |
+| `EXPLAIN` shows bitmap heap scan when index scan expected | High row count returned; planner estimates random I/O cost too high | Lower `random_page_cost`; verify table statistics are current with `ANALYZE` |
+| UUID primary key causing high index storage and slow inserts | Each secondary index stores 16-byte UUID vs 4-byte int PK | Migrate to `BIGSERIAL` or ordered UUID (UUIDv7) |
+| Root split keeps increasing tree height unexpectedly | Bulk insert with random keys causing cascading splits all the way up | Pre-sort data before bulk load; monitor `pgstatindex` for fragmentation |
+
+### Diagnose each
+
+```bash
+# Check index usage and scan counts
+psql -c "SELECT schemaname, tablename, indexname, idx_scan, idx_tup_read
+  FROM pg_stat_user_indexes ORDER BY idx_scan DESC LIMIT 20;"
+
+# Measure index bloat
+psql -c "SELECT * FROM pgstatindex('my_index_name');"
+
+# Check table visibility map status (index-only scan eligibility)
+psql -c "SELECT relname, n_live_tup, n_dead_tup, last_vacuum
+  FROM pg_stat_user_tables WHERE relname = 'your_table';"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the two properties that distinguish a B+Tree from a B-Tree and explain why the linked leaf list makes range scans efficient.
+2. Describe the layout inside a PostgreSQL B+Tree leaf page: what the page header, slot array, row data, and special area each contain.
+3. Walk through a page split: which pages are dirtied, where the separator key goes, and what triggers a root split.
+4. Explain why InnoDB always has a clustered index and what happens internally when you define no primary key.
+5. Describe the double-lookup problem for InnoDB secondary indexes and state precisely when an index-only scan avoids it.
+6. Explain why inserting UUIDs as a primary key leads to higher write amplification than a sequential integer key.
+7. State what `fillfactor = 90` on a PostgreSQL index does and name the workload type where leaving slack space helps most.
+8. Given `EXPLAIN` output showing a sequential scan on a table with a matching index, list three planner reasons it might still prefer the sequential scan.
+
+➡ Next: Module 3 — LSM-Tree & RocksDB: Write-Optimised Storage

@@ -344,3 +344,50 @@ impl From<AppError> for Status {
 | TLS | `ServerTlsConfig` / `ClientTlsConfig` on builder |
 
 **Next:** Module 09 covers memory-safety auditing — Miri for undefined behavior detection, cargo-geiger, and comparing Rust's guarantees against equivalent C/C++ code.
+
+## Debugging gRPC with Tonic
+
+gRPC failures manifest as opaque `Status::internal` errors, hanging streams, or TLS handshake rejections.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `tonic_build::compile` fails with "protoc not found" | Protocol Buffers compiler not installed | `brew install protobuf` (macOS) or `apt-get install protobuf-compiler`; set `PROTOC` env var |
+| gRPC server returns `Status::internal` for all requests | Panic in async handler; tonic catches panics and converts to internal error | Add `tracing` to handlers; run with `RUST_LOG=debug` to see the panic message |
+| Client receives `Status::unavailable` immediately on connect | Server not ready when client connects; no retry logic | Add retry with exponential backoff; use `tonic::transport::Channel` with connection management |
+| Server-streaming RPC sends first N messages then hangs | mpsc channel buffer full; sender blocked waiting for receiver | Increase channel buffer size; ensure receiver consumes messages without blocking |
+| Interceptor not applied to some requests | `with_interceptor` wraps one service only; other services bypass it | Apply interceptor to each `add_service` call or use a tower `Layer` applied to the whole server |
+| `grpcurl list` returns "Failed to list services" | Reflection not registered or `FILE_DESCRIPTOR_SET` not included in the binary | Add `tonic-reflection`; include `include_file_descriptor_set!()` in `build.rs` |
+| TLS handshake fails; connection refused with protocol error | Server cert signed by a CA the client does not trust | Configure `ClientTlsConfig::with_pem_certificate`; use mTLS for internal service-to-service calls |
+
+### Diagnose each
+
+```bash
+# Test gRPC service without a custom client
+grpcurl -plaintext localhost:50051 list
+grpcurl -plaintext -d '{"sender":"test","text":"hello"}' localhost:50051 chat.ChatService/SendMessage
+
+# Check if protoc is installed and its version
+protoc --version
+
+# Debug TLS negotiation issues
+openssl s_client -connect localhost:50051 -alpn h2 2>&1 | grep -E "Cipher|CN|verify|Protocol"
+
+# Check if FILE_DESCRIPTOR_SET is embedded in the binary
+cargo build --release 2>&1
+nm target/release/my_server | grep FILE_DESCRIPTOR_SET
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the four gRPC streaming modes and state the Rust return type signature for the server handler in each case.
+2. Explain how `tonic_build::compile` in `build.rs` generates Rust code from a `.proto` file and where the generated files are placed.
+3. Describe how a server-streaming handler returns multiple messages: what mpsc channel and stream type are used, and when the stream ends.
+4. Explain interceptors: when they run in the request lifecycle, what they can read and modify, and how to attach a parsed user identity to request extensions.
+5. Describe how to map a custom `AppError` enum to gRPC `Status` codes and explain why you should never leak internal error details in `Status::internal`.
+6. Explain what gRPC reflection is, which crate enables it, and how `grpcurl` uses it to discover services without a `.proto` file.
+7. Describe mTLS in a tonic context: what certificates are exchanged, what `ClientTlsConfig` and `ServerTlsConfig` configure, and why you use it for internal services.
+8. Explain what happens to a bidirectional streaming handler when the client closes the inbound stream and the server continues sending on the outbound stream.
+
+➡ Next: Module 9 — Memory Safety Audit

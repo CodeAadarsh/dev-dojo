@@ -197,3 +197,68 @@ Measured by comparing ANN results to exact KNN results on a held-out query set. 
 3. N > 100 M, RAM-constrained: IVF-PQ in FAISS or Qdrant's on-disk index.
 4. Static, disk-mapped, Spotify-style: ANNOY.
 5. Streaming dedup: MinHash LSH via datasketch.
+
+
+## Debugging ANN Index Performance
+
+ANN index problems manifest as either unacceptably low recall or unacceptably high query latency—both require understanding the index's internal parameters.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| recall@10 < 0.90 on HNSW index | `ef` search parameter too low | Increase `ef` (search beam width); typical range 64–512 |
+| HNSW build takes hours on 10M vectors | `M` and `ef_construction` too high | Reduce `M` to 16; `ef_construction` to 100 for first benchmark |
+| IVF-PQ returns poor recall at large `nprobe` | Quantisation error from too few subquantizers (`m`) | Increase `m`; ensure `d % m == 0` |
+| Index built in RAM does not persist across restarts | Forgot to save FAISS index to disk | Call `faiss.write_index(index, path)` before process exit |
+| Memory usage exceeds expectation for HNSW | Each node stores `M` bidirectional links; `M=32` doubles link storage | Use `M=16` for most workloads; only increase for extreme recall requirements |
+| ANN latency spikes under concurrent queries | FAISS is not thread-safe on `IndexIVF` without cloning | Use `faiss.index_cpu_to_gpu()` per thread or wrap with a lock |
+| LSH returns near-zero similarity for identical documents | Hash function collision probability too low | Increase number of hash tables `L` and bands |
+| Recall degrades after adding new vectors to HNSW | HNSW graph connectivity decreases with many deletions | Rebuild index periodically; Qdrant handles this transparently |
+
+### Diagnose each
+
+```bash
+# Measure recall@10 against exact KNN
+python3 -I -c "
+import faiss, numpy as np
+d, n = 128, 100000
+xb = np.random.rand(n, d).astype('float32')
+xq = np.random.rand(100, d).astype('float32')
+
+# Exact (ground truth)
+flat = faiss.IndexFlatL2(d)
+flat.add(xb)
+_, I_exact = flat.search(xq, 10)
+
+# HNSW
+hnsw = faiss.IndexHNSWFlat(d, 16)
+hnsw.add(xb)
+_, I_hnsw = hnsw.search(xq, 10)
+
+recall = np.mean([len(set(I_hnsw[i]) & set(I_exact[i])) / 10 for i in range(100)])
+print(f'recall@10: {recall:.3f}')
+"
+
+# Check index memory usage
+python3 -I -c "
+import faiss
+index = faiss.read_index('/path/to/index.faiss')
+print('ntotal:', index.ntotal)
+print('d:', index.d)
+"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. HNSW build time is O(N log N) while IVF-PQ build is O(N) plus training. When does IVF-PQ become the better choice?
+2. What does `ef` control in HNSW search, and what is the recall-latency trade-off of increasing it?
+3. Explain why `d % m == 0` is a hard constraint in IVF-PQ quantisation.
+4. At what approximate vector count does exact KNN (FAISS flat) become impractical on a single CPU node?
+5. What is recall@10 and how do you measure it on a held-out query set?
+6. Why does ANNOY not support dynamic inserts, and what is the operational implication?
+7. You have 500M vectors, 32GB RAM, and a p99 latency budget of 50ms. Which algorithm family is most appropriate and why?
+8. What is the purpose of `nprobe` in IVF indexes, and what does it trade?
+9. LSH uses min-hash for near-duplicate detection. What makes it unsuitable as a general-purpose semantic search index?
+
+➡ Next: Module 3 — pgvector Deep Dive (`03-pgvector-deep-dive.md`)

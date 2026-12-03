@@ -197,3 +197,50 @@ A: I trigger the sharding conversation at three points: table size exceeds 500M 
 
 **Q: How do you handle traffic spikes at a payment gateway?**
 A: Three layers. First, horizontal scaling with an auto-scaling group that can spin up 2× capacity in <60 seconds. Second, a circuit breaker on upstream dependencies (bank APIs, fraud service) with graceful degradation. Third, a request queue (SQS or Kafka) in front of the transaction processor so we can absorb spikes without dropping requests. For extreme spikes (Diwali 10×) we pre-scale 24 hours before based on historical patterns and test with load generators to verify capacity.
+
+## Debugging Capacity Estimates
+
+Capacity estimate errors compound — a wrong peak multiplier or missing replication factor can produce an answer that's 10× off.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Storage estimate is 3–4× too low | Replication factor (3×) and growth headroom (2×) not applied | Always multiply raw storage by: replication factor × index overhead × growth headroom |
+| Write throughput estimate doesn't match measured production | Estimate used average traffic instead of peak traffic | Apply the peak multiplier (2–3× for typical services, 5× for payment gateways during events) |
+| Node count is insufficient under single-node failure | Only N nodes provisioned for N-node workload (no redundancy) | Provision N+1 nodes minimum; for AZ-level failure use 2N (active-active) or 3-AZ spread |
+| Database sharding triggered too late (table lock blooms) | Sharding decision deferred past 500M rows or 10K writes/second threshold | Trigger the sharding discussion when you hit 60% of the threshold, not when you've exceeded it |
+| Compression ratio assumption produces wrong storage estimate | Assumed 5:1 compression for binary data or unstructured text | Use 3:1 for general JSON logs, 5:1 for structured logs, 1.1:1–2:1 for already-compressed binary data |
+| Capacity plan is invalidated by seasonal spike | Plan sized for average traffic without a peak multiplier | Identify the peak multiplier for the specific use case (Diwali 5×, Monday morning CI 3×) and size to that |
+| Back-of-envelope calculation loses interviewer confidence | Numbers not grounded in known reference points | Memorize key reference numbers: 86,400s/day, 1KB × 1M requests = 1GB, typical DAU for well-known services |
+
+### Diagnose each
+
+```bash
+# Check actual write throughput on a Kubernetes service
+kubectl top pods -n production --containers | sort -k4 -rn | head -10
+
+# Review current disk usage and growth rate on a database pod
+kubectl exec -n production <db-pod> -- df -h /data
+
+# Measure current replication lag (PostgreSQL)
+kubectl exec -n production <replica-pod> -- \
+  psql -U postgres -c "SELECT now() - pg_last_xact_replay_timestamp() AS lag;"
+
+# Count rows in a table to track sharding threshold proximity
+kubectl exec -n production <db-pod> -- \
+  psql -U postgres -c "SELECT reltuples::bigint FROM pg_class WHERE relname = 'events';"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the four-step back-of-envelope capacity method: establish base metrics, compute storage per unit, scale with safety margins — what multipliers are applied at step 3?
+2. From memory: how many seconds in a day? How much storage does 1KB × 1 billion requests require?
+3. Work through the Uber location service example: 5M drivers pinging every 4 seconds, retain 24 hours — state the write rate, record size, and compressed replicated storage required.
+4. Explain N+1 redundancy vs. 2N redundancy — when is each appropriate?
+5. State the three database sharding trigger thresholds (row count, write throughput, replication lag) and explain what happens if sharding is introduced too early.
+6. Explain the peak multiplier concept — give the right multiplier for a B2C app, a ride-sharing service at peak, and a payment gateway on a festival day.
+7. Describe the compression ratios you'd apply for structured logs vs. general JSON vs. binary data.
+8. Walk through the payment event store example: 10M transactions/day × 5 state events × 7 years — what is the final provisioned storage figure?
+
+➡ Next: Module 6 — System Design for SRE

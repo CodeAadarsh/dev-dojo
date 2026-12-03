@@ -236,3 +236,50 @@ A malicious WASM module cannot escape via kernel exploits because there are no k
 4. Command modules call `_start()` once and exit; reactor modules call `_initialize()` then handle calls repeatedly.
 5. Rust's `std` has a WASI backend — `std::fs`, `std::net`, `std::time` all compile to WASI imports transparently.
 6. No kernel calls = no kernel CVE attack surface. The security boundary is the runtime's ABI, not seccomp filters.
+
+---
+
+## Debugging WASI Programs
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `EBADF` when calling `open` or `std::fs` panics | Module tries to open a path outside the preopened directories, or no directory was preopened | Add `--dir=<host_path>:<wasm_path>` to the `wasmtime` command or add `.preopened_dir(...)` to `WasiCtxBuilder` |
+| `proc_exit(1)` or program exits unexpectedly | A `.expect("...")` panicked because a file was not found or permissions were denied | Run with `RUST_BACKTRACE=1` and check stderr for the panic message |
+| Module compiled for `wasm32-wasip1` fails on a preview-2-only runtime | Module uses preview-1 imports but runtime expects preview-2 interfaces | Use Wasmtime's preview1-to-preview2 adapter, or recompile targeting `wasm32-wasip2` |
+| `clock_time_get` returns 0 or wrong time | Runtime was configured with a fake/mocked clock for deterministic testing | Use `WasiCtxBuilder::inherit_clocks()` in the embedding, or pass `--wall-clock` |
+| `std::net` calls panic at runtime | WASI preview 1 does not include socket capability; sockets must be granted separately | Use WASI preview 2 `wasi:sockets` interface or use a framework like Spin that provides HTTP |
+| Module is a command but host expects `handle_request` | Confusion between command model (`_start`) and reactor model (`_initialize` + handler export) | Add `(export "_initialize" ...)` and ensure crate-type is `cdylib`, not `bin` |
+| Environment variables are empty inside WASM | `inherit_env()` not called on `WasiCtxBuilder` | Add `.inherit_env()` or `.env("KEY", "value")` to the WASI context builder |
+
+### Diagnose each
+
+```bash
+# Verify a module uses WASI preview 1 imports
+wasm-objdump -x my-module.wasm | grep "wasi_snapshot_preview1"
+
+# Check which WASI interfaces a component uses (preview 2)
+wasm-tools component wit my-component.wasm | grep "^import"
+
+# Run with verbose output to see WASI activity
+wasmtime --env RUST_LOG=debug my-module.wasm
+
+# Test that a preopened directory is accessible
+wasmtime --dir=/tmp/data:/data my-module.wasm
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain why `path_open` in WASI preview 1 takes a `dirfd` argument instead of an absolute path, and what security property this enforces.
+2. Describe the difference between WASI preview 1 (`wasi_snapshot_preview1`) and preview 2 (WIT interfaces) — what namespace and type system does each use?
+3. What is the difference between a WASI command module and a reactor module — which function does each export, and what does the host call?
+4. Explain the object-capability model as implemented by `preopened_dir`: how does it differ from DAC/MAC file permissions in POSIX?
+5. What happens if a module compiled for WASI calls `std::fs::read_to_string("/etc/passwd")` when no directory is preopened?
+6. Name at least five WASI preview 1 functions and state what POSIX system call each corresponds to.
+7. What two `WasiCtxBuilder` calls must you make before the module can read environment variables and access the filesystem?
+8. Why does WASI have no `fork()`, `exec()`, or `ptrace()`, and what does this mean for the attack surface compared to a container?
+
+➡ Next: Module 05 — Spin & Cloud WASM: Fermyon Spin Framework

@@ -282,3 +282,69 @@ Both Qdrant and Weaviate expose health endpoints. Never skip probes on a vector 
 | pgvector | pg_isready | pg_isready |
 
 Set `initialDelaySeconds` generously (60–300s for large indexes) on readiness probes to prevent traffic before the index loads.
+
+
+## Debugging Vector DBs on Kubernetes
+
+Vector database K8s failures are dominated by stateful storage issues and memory exhaustion—both have distinct signatures in pod events and metrics.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| Pod stuck in `Pending` with `Unschedulable` | PVC not bound; no node has sufficient memory | Check PVC events; ensure StorageClass is set to `WaitForFirstConsumer` |
+| Pod `OOMKilled` immediately after index load | HNSW index loaded into RAM; limit too low | Calculate `d × n × 4 bytes` for vectors + link overhead; set `limits.memory` accordingly |
+| Qdrant pod keeps restarting on a fresh deployment | Readiness probe fires before index segments load | Set `initialDelaySeconds: 120`, `periodSeconds: 10` on readiness probe |
+| Data lost after pod restart | PVC not mounted or emptyDir used instead of PV | Inspect `volumeMounts` in pod spec; verify PVC is `Bound` |
+| StatefulSet rolling update hangs at pod 1/3 | Pod 0 never becomes ready due to readiness probe failure | Check pod logs and events; fix root cause before updating `maxUnavailable` |
+| Weaviate cluster split-brain on node failure | Replication factor = 1; no quorum possible | Deploy 3+ Weaviate nodes; set `replicationFactor >= 2` |
+| `kubectl exec` into pod works but ANN queries time out | Vector index not fully loaded; pod passed readiness check prematurely | Tighten readiness probe: use `/readyz` and increase `failureThreshold` |
+| Backup CronJob fails silently | Qdrant snapshot API returns 200 but output not persisted | Check CronJob pod logs; ensure PVC or S3 credentials are mounted in job pod |
+
+### Diagnose each
+
+```bash
+# Check pod memory usage vs limits
+kubectl top pods -n vector-db --sort-by=memory
+
+# Inspect PVC binding status
+kubectl get pvc -n vector-db
+kubectl describe pvc qdrant-storage-qdrant-0 -n vector-db
+
+# Check pod events for OOMKill or probe failures
+kubectl describe pod qdrant-0 -n vector-db | grep -A5 Events
+
+# Verify Qdrant readiness from inside cluster
+kubectl run debug --image=curlimages/curl --rm -it --restart=Never --   curl -s http://qdrant.vector-db.svc:6333/readyz
+
+# Check Weaviate cluster status
+kubectl exec -n vector-db weaviate-0 --   wget -qO- http://localhost:8080/v1/nodes | jq '.nodes[].status'
+```
+
+### Diagnose storage issues
+
+```bash
+# Confirm PV is provisioned and bound
+kubectl get pv | grep qdrant
+
+# Check if data directory exists inside pod
+kubectl exec -n vector-db qdrant-0 -- ls -lh /qdrant/storage/collections/
+
+# Verify snapshot CronJob ran and produced output
+kubectl get jobs -n vector-db | grep snapshot
+kubectl logs -n vector-db job/qdrant-snapshot-<timestamp>
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. A Qdrant StatefulSet has `volumeClaimTemplates` with `storageClassName: standard`. The pod is `Pending`. What is the first thing you check?
+2. HNSW stores M bidirectional links per node. For M=16, d=1536, 1M vectors, estimate the minimum RAM needed just for the link structure.
+3. Why must `initialDelaySeconds` be set generously on readiness probes for vector databases?
+4. What is the difference between a liveness probe and a readiness probe in the context of a vector DB that takes 3 minutes to load its index?
+5. A Qdrant rolling update hangs because pod 0 never becomes ready. What command gives you the most useful diagnostic information?
+6. Weaviate `replicationFactor=1` means what for availability during a node failure?
+7. How do you take a Qdrant snapshot and what does the snapshot contain?
+8. What resource units should you use when setting memory limits for a vector DB pod, and how do you calculate them?
+9. You delete a Qdrant pod and it restarts with an empty collection. What is the most likely misconfiguration?
+
+➡ Next: Module 8 — Production Embedding Pipelines (`08-production-embedding-pipelines.md`)

@@ -302,3 +302,52 @@ cilium bpf lb list          # load balancer service/backend tables
 - The verifier is not optional and not bypassable. Every program must prove termination, memory safety, and type correctness before it runs in the kernel.
 - JIT turns BPF bytecode into native code with ~1:2 instruction expansion. There is no interpreter penalty in production.
 - Policy updates in Cilium are atomic map writes — BPF programs see new policy without being reloaded.
+
+## Debugging eBPF Programs
+
+Understanding verifier errors and BPF map state is the first skill needed when Cilium's datapath misbehaves.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `invalid access to packet, off=N size=M` in verifier output | BPF program dereferences packet data without checking bounds against `data_end` | Add `if (data + offset > data_end) return XDP_DROP;` before every dereference |
+| `R0 invalid mem access 'map_value_or_null'` from verifier | Map lookup result used without a NULL check | Check `if (!val) return ...;` immediately after every `bpf_map_lookup_elem` call |
+| `back-edge from insn X to Y` on kernel < 5.3 | Loop in BPF program not supported before bounded loop verification | Unroll the loop or rewrite as tail calls via `BPF_MAP_TYPE_PROG_ARRAY` |
+| `bpf_jit_enable` is 0; programs run slowly | JIT compilation is disabled; BPF is running interpreted | Set `sysctl net.core.bpf_jit_enable=1` and reload the program |
+| `bpftool map dump` shows stale entries that never expire | Using `BPF_MAP_TYPE_HASH` instead of `LRU_HASH` for a conntrack-style map | Switch to `BPF_MAP_TYPE_LRU_PERCPU_HASH` for automatic LRU eviction |
+| XDP program drops all traffic including legitimate flows | Incorrect return code; returning `XDP_DROP` on the fall-through path | Add an explicit `return XDP_PASS;` as the final statement for unmatched packets |
+| TC program attached to wrong hook direction | Egress policy applied on ingress hook; traffic allowed when it should be dropped | Verify with `tc filter show dev <iface> ingress` and `... egress` that programs are on the intended hook |
+
+### Diagnose each
+
+```bash
+# List all BPF programs and their attachment points
+bpftool prog list
+
+# Find which program is attached to a specific interface
+tc filter show dev eth0 ingress
+tc filter show dev eth0 egress
+
+# Dump the ipcache map to verify IP-to-identity mappings
+bpftool map dump pinned /sys/fs/bpf/tc/globals/cilium_ipcache | head -40
+
+# Check if JIT is enabled and what hardening level is set
+sysctl net.core.bpf_jit_enable net.core.bpf_jit_harden
+
+# View the JIT-compiled output of a specific BPF program
+bpftool prog dump jited id <prog-id>
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain why XDP is faster than TC-level processing and name the three XDP modes in order of packet throughput.
+2. Describe what a BPF map is, explain the difference between `BPF_MAP_TYPE_HASH` and `BPF_MAP_TYPE_LRU_HASH`, and give the reason Cilium uses LRU for connection tracking.
+3. Explain what the BPF verifier checks, and describe why the bounds check pattern `if (data + sizeof(*eth) > data_end)` is mandatory.
+4. Walk through what the verifier error `R0 invalid mem access 'map_value_or_null'` means and write the two-line fix.
+5. Explain what `BPF_MAP_TYPE_PROG_ARRAY` enables and why tail calls are used to work around the 512-byte stack limit.
+6. Explain what BPF map pinning at `/sys/fs/bpf/tc/globals/` means and why it allows policy updates without reloading programs.
+7. Describe the register mapping from BPF r0–r10 to x86-64 registers and explain why JIT makes BPF programs run at near-native speed.
+8. Explain why `BPF_MAP_TYPE_PERCPU_HASH` is used for statistics counters and describe the userspace aggregation step it requires.
+
+➡ Next: Module 2 — Cilium Architecture

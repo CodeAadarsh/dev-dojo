@@ -234,3 +234,48 @@ Miri (Module 09) catches many of these at runtime. Run your unsafe code under Mi
 | `cargo-geiger` | Audit dependency tree for unsafe surface |
 
 **Next:** Module 06 covers WASM compilation — targeting `wasm32-wasi`, `wasm-pack`, and embedding WASM in Rust host processes with wasmer/wasmtime.
+
+## Debugging Unsafe Rust & FFI
+
+Unsafe bugs are silent at compile time and often only manifest under load, in release builds, or on specific hardware.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Segfault when calling a C library function | Null pointer or misaligned pointer passed across FFI | Add null check and alignment assertion before every raw pointer dereference; use `CStr` for string arguments |
+| Use-after-free detected by ASan in FFI code | Rust drops a value that C still holds a pointer to | Use `Box::into_raw` to transfer ownership; call `Box::from_raw` only after C is done with the pointer |
+| Miri reports "stacked borrows violation" | Two mutable raw pointers alias the same memory location | Restructure to enforce unique ownership; document the invariant in a `# Safety` comment |
+| `transmute` causes wrong values when target type has padding | Struct padding not accounted for; reading garbage bytes | Use `bytemuck::Pod` with `#[repr(C)]`; never `transmute` between types with different sizes or layouts |
+| Data race crash in multithreaded code with `unsafe impl Send` | Shared raw pointer accessed from multiple threads without synchronization | Add a `Mutex` or `RwLock` around the data; remove the unsound `unsafe impl Send` |
+| `Pin` contract violated; pinned async future moves | Calling `mem::swap` or `mem::replace` on a `Pin<Box<T>>` | Never move out of a pinned value; use `Pin::get_unchecked_mut` only inside `unsafe` with a documented invariant |
+| `bindgen`-generated bindings cause UB on a 32-bit target | C header uses `int` where layout differs from `i64` on the target | Audit with `std::mem::size_of`; use platform-independent types like `int32_t` in C headers |
+
+### Diagnose each
+
+```bash
+# Run tests under Miri to detect UB
+rustup +nightly component add miri
+cargo +nightly miri test 2>&1 | grep -E "error|UB|ok|FAILED"
+
+# Audit unsafe surface area
+cargo install cargo-geiger
+cargo geiger 2>/dev/null | grep -E "☢|Functions|Expressions"
+
+# Run under AddressSanitizer (Linux only)
+RUSTFLAGS="-Z sanitizer=address" cargo +nightly test \
+  --target x86_64-unknown-linux-gnu 2>&1 | grep -E "ERROR|SUMMARY|PASSED"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the five capabilities that `unsafe` unlocks and explain why the borrow checker still applies inside `unsafe` blocks.
+2. Describe the safety contract for dereferencing a raw pointer: what must be true about the target, alignment, and lifetime.
+3. Explain what `mem::transmute` does, state one legitimate use case, and name a safer alternative for byte reinterpretation.
+4. Describe `Send` and `Sync`: what each marker trait means, why they are `unsafe` to implement manually, and what goes wrong with an incorrect implementation.
+5. Explain how to safely expose a Rust function to C using `#[no_mangle] extern "C"` and what ABI-level rules apply.
+6. Explain the `Pin<T>` contract: what it prevents, why async futures need it, and what `PhantomPinned` signals to the compiler.
+7. Describe a use-after-free scenario using raw pointers in Rust and explain how Miri detects it via the stacked borrows model.
+8. Explain what `cargo-geiger` measures and state which four categories of unsafe items in a dependency you should review first during a security audit.
+
+➡ Next: Module 6 — WASM Compilation

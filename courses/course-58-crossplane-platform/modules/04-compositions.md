@@ -181,3 +181,51 @@ resources:
 ```
 
 This prevents the XR from reporting `Ready=True` until the external resource is actually serving traffic.
+
+## Debugging Compositions
+
+Composition failures almost always manifest as `Synced=False` on the XR with a message describing which patch, transform, or composed resource failed.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| XR `Synced=False` with "field not found" | A `fromFieldPath` in a patch references a field that does not exist on the XR at reconciliation time | Make the patch optional with `policy.fromFieldPath: Optional`, or add a default value to the XRD schema for that field |
+| Transform produces unexpected output | Wrong transform type or incorrect `map` key | Test transforms in isolation using `crossplane beta render` with a sample XR |
+| Composition not selected for new XRs | `compositeTypeRef` in the Composition doesn't match the XRD's group/kind/referenceable version | Compare `compositeTypeRef.apiVersion` and `kind` in the Composition against `kubectl get xrd -o yaml` |
+| Composed resource keeps getting deleted and recreated | Missing `name` field in the resource definition or non-deterministic name generation | Give each resource in `resources` a unique stable `name`; in Pipeline mode use the annotation `gotemplating.fn.crossplane.io/composition-resource-name` |
+| `CompositionRevision` update breaks existing XRs | `compositionUpdatePolicy: Automatic` rolled out a breaking revision to all XRs | Switch to `compositionUpdatePolicy: Manual` and roll back individual XRs by updating `spec.compositionRevisionRef` |
+| `readinessCheck` never passes even though resource is healthy | `matchString` check compares a string to an integer field value | Use `type: NonEmpty` for fields that are only set when ready, or verify the exact string representation with `kubectl get -o jsonpath` |
+| `EnvironmentConfig` patch returns empty value | EnvironmentConfig doesn't exist in the cluster or key name is misspelled | Run `kubectl get environmentconfig` and verify keys match what the patch `fromFieldPath` references |
+
+### Diagnose each
+
+```bash
+# See current composition revision used by an XR
+kubectl get xr <name> -o jsonpath='{.spec.compositionRevisionRef.name}'
+
+# List all composition revisions
+kubectl get compositionrevision
+
+# Test a Composition offline with a sample XR (requires crossplane CLI)
+crossplane beta render xr.yaml composition.yaml functions.yaml
+
+# Check events on the XR for patch/transform errors
+kubectl describe xr <name>
+
+# Check all composed resources owned by an XR
+kubectl get managed -l crossplane.io/composite=<xr-name>
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the difference between `Resources` mode (legacy) and `Pipeline` mode in a Composition, and state which should be used for new Compositions.
+2. Name the four core patch types (`FromCompositeFieldPath`, `ToCompositeFieldPath`, `CombineFromComposite`, plus environment patches) and describe when each is used.
+3. Describe how `map` and `string` transforms work and give an example use case for each.
+4. Explain what a `CompositionRevision` is and how `compositionUpdatePolicy: Manual` lets you do safe rollouts.
+5. Describe what `EnvironmentConfig` provides and how it differs from values baked into the Composition.
+6. Explain how `readinessChecks` override the default ready behavior on a composed resource.
+7. Describe how `compositionSelector` lets a claim choose between multiple Compositions.
+8. Explain the `policy.fromFieldPath: Optional` setting and when you would use it in a patch.
+
+➡ Next: Module 5 — provider-kubernetes

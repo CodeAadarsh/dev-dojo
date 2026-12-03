@@ -200,3 +200,61 @@ with conn.cursor() as cur:
 | Ops familiarity | Same as PG | Separate deployment |
 
 Use pgvector when: you already run Postgres, your dataset is < 10M vectors, and your team operates SQL databases. Migrate to Qdrant/Weaviate when: you need sub-5 ms p99, payload filtering on complex schemas, or horizontal sharding.
+
+
+## Debugging pgvector
+
+pgvector issues often look like ordinary PostgreSQL query planner problems—the vector-specific layer adds index type selection and operator class subtleties on top.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `CREATE INDEX` runs for hours on a large table | IVF lists not pre-computed; `ef_construction` too high for data size | Reduce `ef_construction`; set `max_parallel_maintenance_workers` |
+| ANN index not used by query planner | `enable_seqscan = on` forces sequential scan; or table is small | `SET enable_seqscan = off` in session for testing; check `EXPLAIN` output |
+| `<=>` returns wrong results after `SET enable_seqscan = off` | Query uses wrong operator class (cosine vs L2) | Confirm index was created with matching operator class |
+| Index creation fails: `ERROR: could not create index` | Vector dimensionality mismatch or NULL vectors in column | `ALTER TABLE … ALTER COLUMN … SET NOT NULL`; fix dimension |
+| `ivfflat` recall is poor | `lists` count too high relative to data size; default `probes` too low | Rule of thumb: `lists = sqrt(n)`; set `ivfflat.probes = 10` |
+| Connection pool exhausted under load | `pgvector` queries are CPU-bound; each holds connection during scan | Use PgBouncer in transaction mode; add read replicas |
+| `HNSW` index takes 2× RAM of data | HNSW stores M links per node in RAM | Use `m=8` for memory-constrained environments; consider IVF-flat |
+| Query latency spikes with concurrent writes | HNSW locking on insert blocks reads | Batch inserts off-peak; use Qdrant for high-concurrency write workloads |
+
+### Diagnose each
+
+```bash
+# Check which index is being used
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id FROM documents
+ORDER BY embedding <=> '[...]'::vector
+LIMIT 10;
+
+# Check index size and type
+SELECT
+  indexname,
+  pg_size_pretty(pg_relation_size(indexname::regclass)) AS index_size,
+  indexdef
+FROM pg_indexes
+WHERE tablename = 'documents';
+
+# Check current probes setting
+SHOW ivfflat.probes;
+SET ivfflat.probes = 20;
+
+# Count NULL or wrong-dimension vectors
+SELECT COUNT(*) FROM documents WHERE embedding IS NULL;
+SELECT COUNT(*) FROM documents WHERE vector_dims(embedding) != 1536;
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What are the two ANN index types pgvector supports, and when would you choose each?
+2. `EXPLAIN` shows a sequential scan despite an HNSW index on the embedding column. Name two reasons the planner might ignore the index.
+3. What is the rule of thumb for setting `ivfflat.lists` relative to the number of vectors?
+4. How does pgvector compare to Qdrant for multi-tenant workloads, and what is the recommended approach for multi-tenancy in pgvector?
+5. You switch the similarity metric from L2 to cosine. What must you do to the existing index?
+6. What does `probes` control in IVF-flat queries, and what does increasing it trade?
+7. Why does pgvector HNSW hold graph connections in RAM, and what is the memory implication at 10M × 1536d vectors?
+8. Under what conditions should you migrate from pgvector to a purpose-built vector database like Qdrant?
+9. How do you verify that two vectors stored in pgvector have the correct dimensionality?
+
+➡ Next: Module 4 — Qdrant & Weaviate (`04-qdrant-weaviate.md`)

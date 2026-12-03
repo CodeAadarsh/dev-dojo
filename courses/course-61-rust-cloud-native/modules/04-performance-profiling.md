@@ -252,3 +252,53 @@ panic = "abort"         # remove panic unwinding machinery
 | `jemalloc` | Allocator replacement to reduce fragmentation and lock contention |
 
 **Next:** Module 05 covers unsafe Rust and FFI — raw pointers, C interop, `transmute`, and the `Send`+`Sync` contract.
+
+## Debugging Performance Profiling
+
+Profiling failures are usually tooling setup errors or methodology mistakes, not code bugs.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Criterion always reports ~0 ns per iteration | Compiler eliminated the computation (dead code elimination) | Wrap the computation in `black_box(...)` to prevent optimization |
+| Flamegraph shows one large rectangle with no callees | Missing debug symbols in release binary; stack unwind broken | Build with `CARGO_PROFILE_RELEASE_DEBUG=1`; use `perf record --call-graph=dwarf` |
+| `perf stat` shows IPC < 0.5 on a hot loop | Memory-bound code; L3 cache miss rate > 10% | Restructure to struct-of-arrays layout; ensure sequential access patterns |
+| `heaptrack` shows thousands of `String` allocations in a hot path | Unnecessary string formatting in log calls that are never emitted | Use lazy evaluation via `tracing::debug!` with format args; intern with `Arc<str>` |
+| jemalloc does not improve throughput vs system allocator | Workload is not allocation-heavy; bottleneck is CPU or I/O | Profile with flamegraph first; allocator swap only helps when allocation is on the critical path |
+| `cargo build --timings` shows one crate taking 60% of compile time | Large crate with many monomorphizations or deep generic chains | Split the crate; use `dyn Trait` for internal generics; avoid deep nested generics |
+| Release binary crashes under ASan but not in normal tests | UB in `unsafe` code triggered by optimizer at higher opt levels | Run `cargo +nightly miri test` on offending code; check raw pointer arithmetic bounds |
+
+### Diagnose each
+
+```bash
+# Install and run cargo-flamegraph
+cargo install flamegraph
+cargo flamegraph --bin my_binary 2>/dev/null
+open flamegraph.svg   # or xdg-open on Linux
+
+# Profile with perf (Linux only)
+cargo build --release
+perf record -g --call-graph=dwarf ./target/release/my_binary
+perf script | stackcollapse-perf.pl | flamegraph.pl > flamegraph.svg
+
+# Hardware counter analysis
+perf stat -e cache-misses,cache-references,instructions,cycles ./target/release/my_binary
+
+# Compile time analysis
+cargo build --timings
+# Open target/cargo-timings/cargo-timing.html in a browser
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the four-step profiling loop and explain why skipping the hypothesis step leads to wasted optimization effort.
+2. Explain what `black_box` does in a Criterion benchmark and what happens if you remove it from a pure-compute benchmark.
+3. Describe what a flamegraph encodes: what the x-axis represents, what the y-axis represents, and what a "wide base" rectangle means.
+4. State what IPC means, what a good IPC is on modern hardware, and what an IPC < 1 implies about the workload type.
+5. Explain what `spawn_blocking` does in Tokio performance terms and why blocking a worker thread for 100ms is costly even on a 16-core machine.
+6. Describe the difference between `lto = "thin"` and `lto = "fat"` and state which to use in CI vs. production release artifacts.
+7. Explain when swapping from the system allocator to jemalloc improves throughput and when it has no measurable effect.
+8. Describe the `SmallVec` optimization: when it avoids heap allocation, when it falls back to heap, and how to choose the inline size.
+
+➡ Next: Module 5 — Unsafe Rust & FFI

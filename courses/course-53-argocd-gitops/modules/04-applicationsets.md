@@ -232,3 +232,19 @@ argocd appset generate fleet-apps   # requires argocd CLI
 - Template name collision: two generators produce the same Application name. Add a unique component from each generator to the name template.
 - Label selector too broad: cluster generator matches clusters you didn't intend. Always test with `--dry-run` or `argocd appset generate`.
 - Git directory generator not finding directories: check the glob pattern and that the repo revision (`HEAD` vs. a branch name) is correct.
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the difference between App-of-Apps and ApplicationSets and name a scenario where ApplicationSets have a clear advantage.
+2. Describe what the cluster generator does and how it decides which clusters to generate Applications for.
+3. Explain what the matrix generator combines and give the fleet-standard pattern of generators for a 50-cluster deployment.
+4. Explain what happens to generated Applications when the ApplicationSet itself is deleted (with and without `preserveResourcesOnDeletion`).
+5. Describe what Progressive Syncs (sync policy with `stages`) enable and name the safety check each stage waits for.
+6. Explain what a template name collision is, why it happens with the matrix generator, and how to avoid it.
+7. Walk through what the git directory generator does when you add a new directory to the monitored repo path.
+8. Explain the difference between `syncPolicy.applicationsSync: create-update` and `create-update-delete` on an ApplicationSet.
+9. Describe how you would use ApplicationSet cluster labels to target only production clusters in a 100-cluster fleet.
+
+➡ Next: Module 5 — Sync Waves & Hooks

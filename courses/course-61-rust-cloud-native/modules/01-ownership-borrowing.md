@@ -262,3 +262,47 @@ struct MyMutRef<'a, T> {
 | Variance | Covariant `&T`, invariant `&mut T`; critical when building generic containers |
 
 **Next:** Module 02 covers async Rust and the Tokio runtime — where ownership meets concurrent execution.
+
+## Debugging Ownership & Borrowing
+
+Borrow checker errors feel cryptic until you map them to the underlying lifetime region violation.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| "cannot borrow `x` as mutable because it is also borrowed as immutable" | Mutable and immutable borrow active at the same program point | Drop the immutable borrow before the mutable one; NLL narrows regions but cannot help if there is a real use |
+| "use of moved value: `name`" after a function call | Non-`Copy` value was moved into a function; original binding invalid | Pass `&name` to borrow; call `.clone()` only when independent ownership is genuinely needed |
+| "lifetime may not live long enough" in a struct holding a reference | Struct lifetime parameter not tied to the reference field | Add `'a` to the struct and `impl` block; ensure the field's lifetime is bounded by the struct's lifetime parameter |
+| "returns a reference to data owned by the current function" | Returning a reference to a local variable that will be dropped | Return the owned value instead, or use `'static` only if the data truly lives forever |
+| Deadlock calling `borrow_mut()` on a `RefCell` | Two simultaneous `borrow_mut()` guards active on the same `RefCell` | Drop the first `RefMut` guard before calling `borrow_mut()` again |
+| Compile error: "types differ in mutability" with `PhantomData` | Variance annotation incorrect for the type parameter | Use `PhantomData<&'a mut T>` for invariance; `PhantomData<&'a T>` for covariance |
+| Self-referential struct panics or corrupts data on move | Raw pointer into self without `Pin`; move invalidates the pointer | Wrap in `Pin<Box<Self>>`; add `PhantomPinned`; or use the `self_cell` crate |
+
+### Diagnose each
+
+```bash
+# Get compiler explanation for borrow check errors
+rustc --explain E0502   # immutable + mutable borrow conflict
+rustc --explain E0505   # use of moved value
+rustc --explain E0106   # missing lifetime specifier
+
+# See expanded lifetimes after desugaring
+cargo check 2>&1 | grep -A5 "note:"
+
+# Test self-referential struct safety under Pin
+cargo +nightly miri test 2>&1 | grep -E "error|UB|ok"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain what happens at the machine level when a `String` is moved from one binding to another and state the runtime cost.
+2. State the two invariants the borrow checker enforces simultaneously and give a minimal code example that violates each.
+3. Describe what NLL changed about lifetime regions and show a code example that compiles with NLL but not with lexical lifetimes.
+4. Apply the three lifetime elision rules to annotate `fn get(cache: &Cache, key: &str) -> Option<&Value>` with explicit lifetimes.
+5. Explain the problem with self-referential structs, state why the compiler rejects them, and name two production-safe solutions.
+6. Distinguish `Copy` types from non-`Copy` types at the ABI level and give two examples of each from the standard library.
+7. Explain covariance and invariance: state whether `&'a T` is covariant or invariant in `'a` and what practical consequence this has for subtypes.
+8. Given a struct `Wrapper<T>` with a field `PhantomData<*mut T>`, state what variance the struct has and name the safety implication.
+
+➡ Next: Module 2 — Async Rust & Tokio

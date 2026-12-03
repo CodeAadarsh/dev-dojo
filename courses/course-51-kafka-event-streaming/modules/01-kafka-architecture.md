@@ -166,3 +166,54 @@ The election algorithm:
 - Log segments enable efficient retention and compaction. The index enables O(log n) offset seeks.
 - KRaft removes the ZooKeeper dependency. Faster failover, millions of partitions, one system to operate.
 - Unclean leader election is the data-loss lever. Leave it off in production.
+
+---
+
+## Debugging Kafka Broker
+
+Brokers fail in predictable ways. The metrics and log patterns below cover the most common failure modes.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `UnderReplicatedPartitions > 0` | Follower fell behind ISR; network or disk latency | Check `MaxFollowerLagTimeMs` via `kafka-metadata-quorum.sh describe --status`; look for GC pauses or disk I/O saturation on the lagging broker |
+| Consumers not seeing recent writes | High watermark stalled — ISR member offline | Confirm all ISR replicas are alive; check `isr` field via `kafka-topics.sh --describe` for the partition |
+| KRaft quorum lost (controller election loops) | Fewer than `(N/2)+1` controller voters reachable | Check `kafka-metadata-quorum.sh describe --status` for `CurrentVoters`; bring back the missing controller node |
+| Broker OOMKilled | JVM heap too large, starving page cache | Reduce `-Xmx` to 4–6 GB; leave the rest for OS page cache |
+| `Log segment not found` on consumer | Retention deleted segment before consumer caught up | Increase `log.retention.ms` or `log.retention.bytes`; alert on consumer lag before it exceeds retention window |
+| `unclean.leader.election` rejected (partition offline) | ISR is empty; safe election refused | Either wait for an ISR member to recover, or deliberately set `unclean.leader.election.enable=true` knowing data loss will occur |
+| Stale reads after leader change | Old leader still serving reads briefly | Expected during failover; `acks=all` on the write side is not affected — the stale leader rejects writes after epoch change |
+
+### Diagnose each
+
+```bash
+# Under-replicated partitions — primary broker health signal
+kafka-topics.sh --bootstrap-server :9092 --describe \
+  --under-replicated-partitions
+
+# KRaft quorum health
+kafka-metadata-quorum.sh --bootstrap-server :9092 describe --status
+# Watch: MaxFollowerLag and MaxFollowerLagTimeMs — both should be near 0
+
+# Topic partition detail (Leader, Replicas, ISR)
+kafka-topics.sh --bootstrap-server :9092 --describe --topic events
+
+# Check broker log for ISR shrink events
+grep "Shrinking ISR" /var/log/kafka/server.log | tail -20
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the difference between leader log end offset and high watermark; state what a consumer can read up to and why.
+2. State what `acks=all` + `min.insync.replicas=2` guarantees that `acks=all` + `min.insync.replicas=1` does not.
+3. Define ISR. Explain when a replica is removed from the ISR and what it must do to rejoin.
+4. Describe KRaft's metadata log: what topic stores it, what nodes participate in the quorum, and why it replaced ZooKeeper.
+5. Distinguish a sealed log segment from an active one; state the two conditions that cause a new segment to open.
+6. State what `unclean.leader.election.enable=false` enforces and name the scenario where you'd set it to `true`.
+7. Explain zero-copy (`sendfile`) and state why Kafka deliberately keeps JVM heap small relative to available RAM.
+8. Walk through what happens to partition 0 when its leader broker dies: who detects it first, which protocol runs, what constraint determines the new leader.
+
+➡ Module 02 — Producers: batching, `acks`, idempotence, and transactions.

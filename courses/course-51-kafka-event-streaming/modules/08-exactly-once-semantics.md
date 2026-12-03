@@ -158,3 +158,54 @@ For 99% of use cases, the overhead is under 10% throughput reduction. Measure be
 - Transactions implement a two-phase commit protocol. The coordinator writes PREPARE_COMMIT before sending markers — recovery is possible after coordinator crash.
 - Each `transactional.id` can have only one active producer. In Kubernetes, derive IDs from stable identities (task ID, partition ID).
 - Kafka Streams with `EXACTLY_ONCE_V2` handles all of this automatically.
+
+---
+
+## Debugging Exactly-Once Semantics
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Duplicate records in output topic despite `enable.idempotence=true` | Consumer using `isolation.level=read_uncommitted` (default) | Set `isolation.level=read_committed` on the consuming application; idempotence alone does not filter duplicates for consumers |
+| `ProducerFencedException` on deployment rollout | Multiple pods starting with the same `transactional.id` during rolling deploy | Derive `transactional.id` from a stable pod-unique identifier (e.g., pod name or partition ID); ensure old instance's `close()` completes before new instance's `initTransactions()` |
+| Transaction stuck / never commits | Transaction coordinator broker unavailable; `transaction.timeout.ms` elapsed | Check `__transaction_state` partition leaders; verify coordinator is reachable; coordinator will auto-abort after timeout |
+| `sendOffsetsToTransaction` failing with `IllegalGenerationException` | Consumer generation changed (rebalance) between reading and committing | Restructure to commit within the same poll loop iteration; call `consumer.groupMetadata()` immediately before `sendOffsetsToTransaction` |
+| Aborted records visible to consumer | Consumer is using `isolation.level=read_uncommitted` | Set `isolation.level=read_committed`; aborted control batches are always skipped by `read_committed` |
+| EOS causing >20% throughput reduction | Transaction coordinator overloaded; too many small transactions | Increase `transaction.max.timeout.ms`; batch more records per transaction; consider increasing `__transaction_state` partition count |
+
+### Diagnose each
+
+```bash
+# Check active transactions for a transactional.id
+kafka-transactions.sh --bootstrap-server :9092 describe \
+  --transactional-id my-service-tx-1
+
+# List all ongoing transactions
+kafka-transactions.sh --bootstrap-server :9092 list
+
+# Abort a stuck transaction (use with caution)
+kafka-transactions.sh --bootstrap-server :9092 abort \
+  --transactional-id my-service-tx-1 \
+  --producer-id <pid> \
+  --producer-epoch <epoch>
+
+# Check __transaction_state topic health
+kafka-topics.sh --bootstrap-server :9092 --describe \
+  --topic __transaction_state | grep -E "Leader|Isr"
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the three layers of Kafka EOS and state what each layer provides independently of the others.
+2. Explain what `(PID, partition, sequence)` deduplication gives you and name the exact failure scenario it solves.
+3. Describe the transaction state machine from EMPTY through COMPLETE_COMMIT; identify the step that is the point of no return for recovery.
+4. Explain `sendOffsetsToTransaction`: what it replaces, why `consumer.groupMetadata()` is required, and what happens if a zombie consumer calls it with a stale generation.
+5. State the minimum `isolation.level` consumers must use for transactions to have any effect on them.
+6. Explain why `transactional.id` must be stable and unique per Kubernetes pod or Kafka Streams task.
+7. Name the two extra broker RPCs that EOS adds per transaction commit and explain why `read_committed` consumers have higher tail latency than `read_uncommitted`.
+8. State why Kafka Streams with `EXACTLY_ONCE_V2` does not require manual `sendOffsetsToTransaction` calls in application code.
+
+➡ Module 09 — Performance tuning: JVM, OS page cache, producer and consumer throughput.

@@ -115,3 +115,50 @@ Monitoring: `SELECT max_age FROM pg_database` or `SELECT datfrozenxid FROM pg_da
 | Long transaction cost | Bloats heap, delays VACUUM horizon | Grows undo log segment |
 | XID wraparound risk | Yes (requires VACUUM FREEZE) | No (InnoDB uses a 48-bit SCN, not 32-bit XID) |
 | Visibility overhead | Per-row visibility check on every scan | Same (undo chain traversal) |
+
+## Debugging MVCC
+
+Failures here manifest as table bloat, stalled VACUUM, and XID wraparound risk.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Table scan slow despite indexes and low live row count | Dead tuple bloat; autovacuum lagging behind writes | Run `VACUUM ANALYZE`; tune `autovacuum_vacuum_scale_factor = 0.01` on the table |
+| `dead_pct > 20%` on a hot table | Autovacuum throttled; `autovacuum_vacuum_cost_delay` too high | Reduce `autovacuum_vacuum_cost_delay`; increase `autovacuum_vacuum_cost_limit` |
+| Long-running transaction blocking VACUUM | Old transaction holding the XID horizon; dead tuples remain potentially visible | Identify and terminate with `SELECT pg_terminate_backend(pid)`; set `idle_in_transaction_session_timeout` |
+| PostgreSQL warns about XID wraparound approaching | Table never frozen; `age(datfrozenxid)` > 1.5 billion | Run `VACUUM FREEZE` during maintenance; tune `vacuum_freeze_max_age` |
+| Non-repeatable read in a READ COMMITTED transaction | Statement-level snapshot allows seeing concurrent commits between queries | Upgrade to REPEATABLE READ if consistent view is required for the transaction |
+| `VACUUM FULL` causes application downtime | Exclusive table lock held for duration of table rewrite | Use `pg_repack` extension for online space reclamation |
+| InnoDB undo log growing unbounded | Long-running transaction keeping a read view open | Kill the transaction; monitor `information_schema.INNODB_TRX` for long-runners |
+| Write skew anomaly despite REPEATABLE READ | Snapshot isolation does not prevent write skew (two transactions reading and updating different but logically related rows) | Upgrade to SERIALIZABLE isolation in Postgres (SSI) |
+
+### Diagnose each
+
+```bash
+# Find tables with high dead tuple ratio
+psql -c "SELECT relname, n_live_tup, n_dead_tup,
+  round(n_dead_tup::numeric / nullif(n_live_tup, 0) * 100, 1) AS dead_pct,
+  last_autovacuum FROM pg_stat_all_tables
+  WHERE schemaname = 'public' ORDER BY n_dead_tup DESC LIMIT 10;"
+
+# Check XID age for wraparound risk
+psql -c "SELECT datname, age(datfrozenxid) AS xid_age FROM pg_database ORDER BY xid_age DESC;"
+
+# Find long-running transactions blocking VACUUM
+psql -c "SELECT pid, now() - query_start AS duration, state, query
+  FROM pg_stat_activity WHERE state != 'idle' ORDER BY duration DESC LIMIT 10;"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the MVCC core promise and describe how `xmin`/`xmax` on a PostgreSQL heap tuple implement it.
+2. Walk through what happens at the row storage level when you run `UPDATE accounts SET balance = 200 WHERE id = 1` in Postgres.
+3. Distinguish Read Committed from Repeatable Read in Postgres in terms of when the transaction snapshot is taken.
+4. Explain write skew, give a concrete example, and state which isolation level in Postgres prevents it and how (SSI mechanism).
+5. Explain what a dead tuple is, why autovacuum might fail to remove it, and which metric you check to detect bloat.
+6. Describe XID wraparound: the 2-billion limit, what goes wrong without `VACUUM FREEZE`, and how to monitor proximity to the limit.
+7. Compare Postgres MVCC (heap-based old versions) with InnoDB MVCC (undo log) in terms of where old row versions live and how they are cleaned up.
+8. State what `VACUUM` does vs `VACUUM FULL` and name the production-safe alternative to `VACUUM FULL` for online space reclamation.
+
+➡ Next: Module 6 — Buffer Pool Management: LRU, Dirty Pages, and PostgreSQL Tuning

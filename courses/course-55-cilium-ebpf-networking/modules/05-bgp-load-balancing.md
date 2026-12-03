@@ -220,3 +220,50 @@ HostPort (pod.spec.hostPort) is also handled by Cilium BPF — no iptables DNAT 
 - L2 announcements (ARP) are for flat networks without BGP; Cilium handles leader election to avoid duplicate responders.
 - DSR mode routes return traffic directly from backends to clients, reducing load on the LB nodes.
 - All of NodePort, HostPort, and LoadBalancer VIPs are handled by BPF programs in `kubeProxyReplacement` mode — no iptables rules are involved.
+
+## Debugging BGP & Load Balancing
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `LoadBalancer` Service stuck in `Pending`; no external IP allocated | No `CiliumLoadBalancerIPPool` created, or pool's `serviceSelector` doesn't match the service | Create a pool or relax the selector; check `kubectl describe ciliumloadbalancerippools` |
+| BGP session won't establish; stays in `Active` or `Idle` | Peer ASN or peer address wrong; firewall blocking TCP 179; `eBGPMultihop` misconfigured for multi-hop topology | Verify `cilium bgp peers`; check firewall rules for TCP 179 on both sides |
+| VIP is allocated but not reachable from outside the cluster | BGP session is up but VIP is not being advertised; `serviceSelector` on the virtual router excludes the service | Add the required label to the service or adjust the virtual router `serviceSelector` |
+| ARP announcements work but traffic goes to wrong node | Multiple nodes are responding to ARP for the same VIP; leader election not configured | Verify `kubectl get ciliuml2announcements` to see which node owns each VIP; check Lease objects |
+| DSR mode: backends receive packets with wrong source IP | DSR dispatch mode (`geneve` or `opt`) is not supported by the NIC or is misconfigured | Verify DSR dispatch mode matches the NIC capabilities; check cilium-agent logs for DSR errors |
+| NodePort traffic load-balances unevenly | Consistent hashing by source IP causes hot spots when clients are behind a single NAT IP | Switch to `loadBalancer.algorithm: maglev` for more even distribution |
+| VIP advertisement stops after cilium-agent restart | BGP session uses non-graceful restart; router removes the route immediately on session reset | Enable `gracefulRestart.enabled: true` in the `CiliumBGPPeeringPolicy` neighbor config |
+
+### Diagnose each
+
+```bash
+# Check all IP pool allocations and remaining capacity
+kubectl get ciliumloadbalancerippools
+kubectl describe ciliumloadbalancerippools <pool-name>
+
+# Check BGP session state for all nodes
+cilium bgp peers
+
+# Check which routes are being advertised
+cilium bgp routes
+
+# Check L2 announcement leader for each VIP
+kubectl get ciliuml2announcements -A
+
+# Verify Service has received an external IP from the pool
+kubectl get svc <svc-name> -o jsonpath='{.status.loadBalancer.ingress}'
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the bare-metal load balancing problem and describe what happens to a `type: LoadBalancer` Service on a cluster with no cloud controller.
+2. Describe what `CiliumLoadBalancerIPPool` does and explain the role of `serviceSelector` in controlling which services receive IPs from a pool.
+3. Explain what `exportPodCIDR: true` in a `CiliumBGPPeeringPolicy` does and why the upstream router needs this information.
+4. Explain how ECMP at the router level distributes traffic across Cilium nodes advertising the same VIP via BGP.
+5. Describe the difference between L2 announcements (ARP) and BGP advertisement for VIPs, and give the scenario where each is appropriate.
+6. Explain how Cilium's leader election for L2 announcements works and what happens when the current leader node fails.
+7. Explain what DSR mode (Direct Server Return) does to the return path and name the two requirements for enabling it.
+8. Explain what `loadBalancerClass: io.cilium/bgp-control-plane` on a Service does and why it's needed in clusters with multiple LB controllers.
+
+➡ Next: Module 6 — Multicluster Mesh

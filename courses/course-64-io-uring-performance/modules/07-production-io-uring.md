@@ -279,3 +279,62 @@ This is reflected in `gVisor`'s behavior: gVisor (Google's container sandbox) ha
 | monoio (ByteDance) | Rust | Thread-per-core async | Networking focus |
 | io_uring-go | Go | Direct | Partial ops |
 | Seastar | C++ | Thread-per-core | Full io_uring (ScyllaDB) |
+
+---
+
+## Debugging Production io_uring
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| tokio-uring panics: `buffer still in use` | Buffer was freed or reused before the CQE arrived | In tokio-uring, do not drop the buffer until the `(result, buf)` return tuple is received from the future |
+| Glommio executor hangs on `accept().await` | A blocking operation inside a `spawn_local` task blocked the whole core | Avoid any blocking syscalls inside `spawn_local`; use only async Glommio APIs |
+| `RLIMIT_MEMLOCK` error in containerized deployment | Container's default memlock limit is 64 KB; fixed buffer registration exceeds it | Add `--ulimit memlock=-1:-1` to Docker or set `securityContext.capabilities.add: ["IPC_LOCK"]` in Kubernetes |
+| Container can escape via io_uring CVE on unpatched kernel | Known io_uring privilege escalation vulnerability not patched | Apply kernel update; block `io_uring_setup` via seccomp as an interim mitigation |
+| `io_uring_setup` blocked by default Kubernetes seccomp | Pod uses `RuntimeDefault` seccomp and runtime blocks io_uring | Use a custom `Localhost` seccomp profile that explicitly allows the three io_uring syscalls |
+| SEND_ZC notification CQE never arrives | Buffer was sent on a loopback socket; kernel uses the copy path for loopback | SEND_ZC only benefits external network paths; on loopback the kernel copies regardless |
+| Glommio port conflict: bind fails with `EADDRINUSE` | Multiple executors binding the same port without `SO_REUSEPORT` | Call `setsockopt(SO_REUSEPORT)` before `bind`; Glommio's `TcpListener::bind` does this automatically |
+| CQ overflow in production: completions dropped | Ring CQ sized too small for burst workload | Increase CQ with `IORING_SETUP_CQSIZE`; size it at 4× SQ; monitor `IORING_SQ_CQ_OVERFLOW` in production metrics |
+
+### Diagnose each
+
+```bash
+# Check kernel version against known CVE ranges
+uname -r
+grep CONFIG_IO_URING /boot/config-$(uname -r)
+
+# Check if io_uring is blocked inside a container
+docker exec <container> bash -c "
+cat > /tmp/t.c << 'EOF'
+#include <sys/syscall.h>
+#include <unistd.h>
+#include <stdio.h>
+int main() {
+  int r = syscall(__NR_io_uring_setup, 1, NULL);
+  printf(r < 0 ? \"blocked errno=%d\n\" : \"allowed\n\", -r);
+}
+EOF
+gcc /tmp/t.c -o /tmp/t && /tmp/t"
+
+# Monitor CQ overflow in production
+bpftrace -e 'tracepoint:io_uring:io_uring_cqring_wait { @cq_waits = count(); }'
+
+# Check RLIMIT_MEMLOCK for a process
+cat /proc/<pid>/limits | grep -i locked
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the owned-buffer model in tokio-uring: why does `read(buf)` take ownership of `buf` and return it in the result tuple, and what happens to in-flight operations if you drop the buffer early?
+2. Describe the Glommio thread-per-core model: what is `LocalExecutorBuilder`, what does `Placement::Fixed(n)` do, and why is there no `Arc<Mutex<_>>` needed?
+3. How does `SO_REUSEPORT` enable multiple Glommio executors to accept connections on the same port without coordination?
+4. Name three CVEs in io_uring and explain the class of vulnerability each represents (use-after-free, privilege escalation, out-of-bounds, etc.).
+5. Write the seccomp JSON that blocks `io_uring_setup`, `io_uring_enter`, and `io_uring_register`, and explain when you would apply this profile.
+6. What is the production recommendation for `RLIMIT_MEMLOCK` in containers that use fixed buffer registration, and how do you set it in a Kubernetes Pod spec?
+7. Explain the two differences between `io_uring_submit_and_wait` and `io_uring_submit_and_wait_timeout` — when would you use each?
+8. What kernel version minimum is recommended for production io_uring workloads, and what specific feature requires kernel 6.0+?
+
+➡ The course challenges await — apply io_uring fundamentals and build a benchmarked server.

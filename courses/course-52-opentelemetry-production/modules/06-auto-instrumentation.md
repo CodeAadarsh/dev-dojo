@@ -260,3 +260,51 @@ annotations:
 | Cold start penalty (~100ms for Java agent startup) | Use GraalVM native image if startup time is critical |
 | Some libraries not supported | Check the instrumentation registry; file issues for missing ones |
 | Python bootstrap must be re-run after adding new libs | Build a custom image with pre-bootstrapped instrumentation |
+
+---
+
+## Debugging Auto-Instrumentation
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Java agent not attaching (no spans in backend) | `-javaagent` JVM flag missing; `JAVA_TOOL_OPTIONS` not set | Verify `JAVA_TOOL_OPTIONS=-javaagent:/path/javaagent.jar` is in the pod env; check with `kubectl exec <pod> -- env | grep JAVA_TOOL` |
+| OTel Operator not injecting init container | Pod annotation typo or webhook not running | Verify exact annotation: `instrumentation.opentelemetry.io/inject-java: "true"`; check Operator webhook pod: `kubectl get pods -n opentelemetry-operator-system` |
+| Node.js HTTP client spans missing | `--require ./tracing.js` not loaded before framework initialization | Ensure `NODE_OPTIONS=--require ./tracing.js` is set before the app starts; `@opentelemetry/instrumentation-fs` can be noisy — disable it explicitly |
+| Python bootstrap missing packages after adding a new library | `opentelemetry-bootstrap` not re-run after `pip install` | Run `opentelemetry-bootstrap -a install` after any `requirements.txt` change; bake this into the Docker build step |
+| `JAVA_TOOL_OPTIONS` conflict with existing flags | App Dockerfile already sets `JAVA_TOOL_OPTIONS` and the Operator overwrites it | Use `JAVA_OPTS` or `CATALINA_OPTS` for app-level flags; let `JAVA_TOOL_OPTIONS` be managed exclusively by the Operator |
+| Agent adds 200ms cold start in latency-sensitive pods | Bytecode transformation at class-loading adds startup overhead | Use GraalVM native image compilation (agent not supported in native mode); or pin to `AlwaysOff` sampler during startup and switch to production sampler after warmup |
+| Auto-instrumentation missing spans for custom business logic | Auto-instrumentation only covers library/framework calls, not application code | Add manual spans using the OTel API for business-critical code paths; auto and manual instrumentation compose naturally |
+
+### Diagnose each
+
+```bash
+# Verify init container was injected by the Operator
+kubectl describe pod <pod-name> -n dojo-otel | grep -A5 "Init Containers"
+
+# Check injected environment variables
+kubectl get pod <pod-name> -n dojo-otel \
+  -o jsonpath='{.spec.containers[0].env[*]}' | jq .
+
+# Verify Java agent is loaded (look for agent startup log line)
+kubectl logs <pod-name> -n dojo-otel | grep -i "opentelemetry.*agent\|javaagent"
+
+# Check Instrumentation CR status
+kubectl describe instrumentation java-instrumentation -n dojo-otel
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain how the Java OTel agent works at the JVM level: which Java API it uses, and when it modifies class bytecode.
+2. State what `opentelemetry-bootstrap -a install` does in a Python environment and why it must be re-run after adding new libraries.
+3. Explain what the OTel Operator's admission webhook injects into a pod and when in the pod lifecycle it fires.
+4. Name the three environment variables the Operator injects for a Java pod and state what each one does.
+5. State the core difference between auto-instrumentation and manual instrumentation; name one type of span that auto-instrumentation cannot create.
+6. Explain how to target a specific container for injection in a multi-container pod using the annotation.
+7. State what `OTEL_INSTRUMENTATION_JDBC_ENABLED=false` does and name a scenario where you'd set it.
+8. Name one performance trade-off of using the Java agent approach and state one mitigation strategy.
+
+➡ Module 07 — Sampling strategies: head-based, tail-based, and Jaeger remote sampling.

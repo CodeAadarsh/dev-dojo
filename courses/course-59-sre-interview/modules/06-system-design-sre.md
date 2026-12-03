@@ -189,3 +189,51 @@ A: Graceful degradation is the user-facing behavior: when a component fails, the
 
 **Q: How do you prevent retry storms?**
 A: Three controls. Exponential backoff with jitter ensures retries from thousands of clients are spread over time rather than synchronized. Circuit breakers prevent retries from ever reaching a failing service. Rate limiting at the ingress layer caps total retry volume. For large-scale systems I also add a bulkhead pattern: cap the number of concurrent outstanding retries per destination so a storm to service A doesn't consume all the connection pool capacity shared with service B.
+
+## Debugging Reliability Design Failures
+
+Reliability design failures are discovered in production — circuit breakers that never trip, retries that cause storms, and multi-region designs that don't survive a split-brain.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Retry storm takes down a struggling service | Clients retry immediately without backoff; all clients synchronize their retries | Add exponential backoff with jitter; implement a circuit breaker to stop retries after threshold failures |
+| Circuit breaker never trips during outage | Error rate threshold too high or the window too long for the failure mode | Lower `consecutive_errors_threshold` to 3–5; test the circuit breaker by injecting failures in a chaos experiment |
+| Idempotency key not preventing duplicate transactions | Idempotency store (Redis) not durable; TTL too short for retry window | Use a durable store (not ephemeral Redis); set TTL to at least 2× the maximum retry window |
+| Multi-region failover causes data loss | Writes were in-flight to the failed region at failover time with async replication | Use synchronous replication for the write path in the home region; fail over only after WAL sync confirms |
+| Cascading failure spreads despite circuit breakers | Circuit breakers configured per-instance but not globally; each instance's threshold is never reached | Use a shared circuit breaker state (e.g., Envoy outlier detection at the proxy layer) |
+| Chaos experiment results in complete outage | Blast radius not limited — experiment ran against 100% of production | Always start chaos with 1% of production or a canary environment; define abort conditions before execution |
+| Graceful degradation returns stale data indefinitely | Cache TTL is too long; stale data served for hours after the upstream recovers | Add a TTL and a background refresh mechanism; implement stale-while-revalidate with max-stale limit |
+
+### Diagnose each
+
+```bash
+# Check circuit breaker state via Envoy admin (Kubernetes sidecar)
+kubectl exec -n production <pod> -c envoy -- \
+  curl -s localhost:15000/clusters | grep -E "cx_active|rq_error|ejections"
+
+# Monitor retry rates to detect a building retry storm
+# In Prometheus: rate(grpc_client_handled_total{grpc_code="Unavailable"}[5m])
+
+# Test idempotency store availability
+kubectl exec -n production <redis-pod> -- \
+  redis-cli ping
+
+# Check replication lag for multi-region write path
+kubectl exec -n production <db-primary> -- \
+  psql -U postgres -c "SELECT client_addr, state, write_lag FROM pg_stat_replication;"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the 10-item SRE-specific design checklist — what must you cover in every system design answer that a pure SWE answer would miss?
+2. Write the retry policy with exponential backoff: state the delay at attempts 1–4, the max delay, and how jitter works.
+3. Explain "deadline propagation" in retries — what is the wrong behavior when a client retries with a fresh timeout?
+4. Describe the idempotency key pattern for payments: what does the server do with the key on first request vs. subsequent retries?
+5. Name the three circuit breaker states and describe the transition conditions between each.
+6. Explain why `system_availability = product(individual_availability)` matters for microservice chains — what does this mean for a 10-service chain all at 99.9%?
+7. Describe the five requirements for multi-region active-active — what makes conflict-free data models necessary?
+8. State the chaos engineering lifecycle — name all six steps and explain what "blast radius" means in this context.
+
+➡ Next: Module 7 — Behavioral FAANG SRE

@@ -295,3 +295,58 @@ For new Kubernetes workloads: always use the Kubernetes auth method. The SA toke
 - AppRole needs a secret_id delivered securely; response wrapping prevents secret_id exposure in logs.
 - JWT/OIDC auth unlocks Vault for CI/CD systems (GitHub Actions, GitLab) using their native OIDC tokens.
 - Short token TTLs (1h) with renewals are preferred over long-lived tokens; Vault Agent manages the renewal loop.
+
+
+## Debugging Vault Auth Methods
+
+Auth method failures almost always come down to identity mismatches—the token Vault receives does not match what the configured role expects.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| Kubernetes auth returns `entry for role not found` | Role not created for this service account / namespace combination | Create role: `vault write auth/kubernetes/role/<name> bound_service_account_names=<sa> bound_service_account_namespaces=<ns>` |
+| `permission denied` after successful auth | Token issued but policy does not allow the path | Run `vault token capabilities <token> <path>` to verify |
+| Kubernetes auth fails with `invalid JWT signature` | Vault's `kubernetes_host` or CA cert misconfigured | Verify `kubernetes_host` matches the apiserver address reachable from Vault |
+| AppRole login returns `invalid secret_id` | Secret ID consumed (single-use) or expired | Generate a new secret ID; use response-wrapping for delivery |
+| JWT/OIDC auth fails with `token is expired` | Clock skew between Vault and the OIDC provider | Ensure NTP sync on Vault nodes; allow `bound_claims` with leeway |
+| Token TTL is 768h even though role sets `ttl=1h` | Token was created with a system default policy overriding TTL | Check `vault token lookup <token>` for effective TTL; fix default token TTL in system |
+| Auth method not enabled at expected path | Mounted at different path (`auth/k8s` vs `auth/kubernetes`) | List mounts: `vault auth list`; use correct path in app config |
+| `vault login -method=aws` fails in ECS | Instance profile not associated with the task role | Attach correct IAM role to ECS task definition |
+
+### Diagnose each
+
+```bash
+# List all enabled auth methods and their paths
+vault auth list -detailed
+
+# Check Kubernetes auth configuration
+vault read auth/kubernetes/config
+
+# List roles configured for Kubernetes auth
+vault list auth/kubernetes/role
+
+# Inspect a specific role
+vault read auth/kubernetes/role/my-app
+
+# Test token capabilities on a path
+vault token capabilities <token> secret/data/my-app/config
+
+# Decode a Kubernetes SA token (to inspect claims)
+kubectl get secret $(kubectl get sa my-sa -o jsonpath='{.secrets[0].name}')   -o jsonpath='{.data.token}' | base64 -d |   python3 -I -c "import sys,json,base64; parts=sys.stdin.read().split('.'); print(json.loads(base64.b64decode(parts[1]+'==')))"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What three fields define a Kubernetes auth role, and what happens if the pod's service account does not match any role?
+2. Why is AppRole's `secret_id` conceptually similar to a password, and how does response wrapping mitigate the risk of it leaking in CI logs?
+3. A pod gets a Vault token via Kubernetes auth but then receives 403 on reads. What is the diagnostic command and what does it tell you?
+4. JWT/OIDC auth uses `bound_claims`. What is a `bound_claim` and give an example for a GitHub Actions workflow?
+5. What is the token TTL hierarchy in Vault (role TTL, mount TTL, system default TTL) and which takes precedence?
+6. Why does Vault's Kubernetes auth method not require a shared secret between the pod and Vault?
+7. A pod's projected service account token has `audience: vault` set. What must Vault's Kubernetes auth configuration specify to accept it?
+8. `vault token renew` fails with `token is not renewable`. What does this mean and how is it set?
+9. Explain the difference between a periodic token and a renewable token in Vault.
+10. What command lists the policies attached to the current token?
+
+➡ Next: Module 3 — Secrets Engines (`03-secrets-engines.md`)

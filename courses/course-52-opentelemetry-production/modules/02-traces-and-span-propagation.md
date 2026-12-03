@@ -189,3 +189,51 @@ The implication: sampling at the SDK affects export cost but not propagation cor
 5. **Span context extracted from wrong carrier level**: Extracting from the outer HTTP envelope but the actual trace headers are inside the message body (e.g., Kafka message headers vs. payload).
 
 Diagnosing these: look for spans with no `parent_span_id` in services that should always be called by another service. A root span in `payment-service` when it's always called by `checkout-service` is a propagation failure.
+
+---
+
+## Debugging Trace Propagation
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Trace broken into two disconnected root spans at a service boundary | Outbound HTTP client not calling `propagator.Inject(ctx, carrier)` | Add injection before the outbound call; use auto-instrumentation to handle this automatically |
+| B3 headers present but ignored by downstream service | Downstream service only reads W3C `traceparent` | Configure `CompositePropagator([TraceContextPropagator(), B3MultiFormat()])` on the downstream service to accept both formats |
+| Baggage values arrive at service B but not service C | Service B reads baggage but does not propagate it on outbound calls | Ensure baggage propagation is in the propagator chain on every service; it must be explicitly injected on each outbound request |
+| `sampled=0` traces showing up in backend | Backend is using a sampler that overrides the upstream decision | Use `ParentBased` sampler so child services respect the parent's `sampled` flag |
+| Trace shows as a flat list (all root spans, no tree) | Parent SpanId not updated correctly; services propagating TraceId but not SpanId | Confirm propagator extracts the correct SpanId as the parent for the new child span; check for context extraction from wrong carrier |
+| Context lost in Kafka message processing | Consumer not extracting trace context from Kafka message headers | Extract from `ConsumerRecord.headers()` using `propagator.extract(ctx, record.headers())`; use span Links for async correlation |
+| Async goroutine / thread pool losing context | Context not passed explicitly to the new goroutine/thread | Pass `ctx` explicitly; use `trace.ContextWithSpan(ctx, span)` before spawning; never use global state in async paths |
+
+### Diagnose each
+
+```bash
+# Inspect propagation headers on outbound HTTP (trace the wire)
+# Add a logging middleware or use the debug exporter to see span context
+# In the Collector: transform processor to log trace context
+
+# Check for orphaned root spans in Jaeger/Tempo
+# Look for spans in service B that have no parentSpanId when they should always be called by service A
+# In Jaeger UI: "Find traces" → filter by service → look for traces with only one service
+
+# Verify W3C header injection in a test
+curl -v -H "traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" \
+  http://my-service/api/endpoint
+# Then check that the response or logs show the same traceId
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the four fields in a SpanContext and state what the LSB of TraceFlags signals.
+2. Write the W3C `traceparent` header format; identify and explain each component field.
+3. Explain the difference between W3C `tracestate` and OTel Baggage; give one production use case for each.
+4. Describe what breaks in a trace if service A propagates the TraceId but not the current SpanId to service B.
+5. Explain in plain language what `ParentBased(TraceIdRatioBased(0.01))` does for a root span vs. a child span.
+6. Explain what a span Link is and give a concrete scenario where you'd use a Link instead of parent-child relationship.
+7. Name four common propagation failure modes and state one diagnostic approach for each.
+8. Explain why a service that only reads B3 headers will silently miss context from a service that sends only W3C `traceparent`.
+
+➡ Module 03 — Metrics instruments: Counter, Gauge, Histogram, and Exemplars.
