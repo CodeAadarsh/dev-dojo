@@ -214,3 +214,69 @@ RAGAS (Retrieval Augmented Generation Assessment) uses an LLM-as-judge approach.
 5. Version your embedding model. Re-embed the entire corpus if you switch models.
 6. Monitor retrieval hit rate on production traffic using relevance feedback signals (click-through, thumbs up/down).
 7. Establish a minimum retrieval score threshold — below threshold, fall back to "I don't know" rather than hallucinating.
+
+
+## Debugging RAG Pipelines
+
+RAG failures are compound: a wrong answer might be caused by bad retrieval, bad chunking, bad prompting, or a hallucinating LLM—you must isolate each layer independently.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| LLM answers questions not in the retrieved context | LLM ignoring context (parametric memory wins) | Strengthen prompt instruction: "Answer ONLY from the context below"; use `temperature=0` |
+| Retrieval returns irrelevant chunks | Chunk size too large; semantic signal diluted | Reduce chunk size to 256–512 tokens; use sentence-boundary splitting |
+| Retrieval misses the correct document entirely | Query embedding space mismatch with document embeddings | Verify same model and same prefixes used for query and documents |
+| RAGAS faithfulness score < 0.6 | LLM adds facts not in retrieved context | Lower LLM temperature; add explicit "do not add information not in context" instruction |
+| Context window overflow at generation time | Too many retrieved chunks (k too high) | Reduce `k`; add a cross-encoder re-ranker and pass only top-3 to LLM |
+| RAG latency > 2 seconds | Embedding service and LLM API calls serial | Run embedding and BM25 retrieval in parallel; cache frequent query embeddings |
+| Answer quality degrades on multi-hop questions | Single-stage retrieval cannot bridge document hops | Add an iterative retrieval step (HyDE or query decomposition) |
+| Incorrect citations in LLM output | Chunk metadata not passed to LLM in context | Include `source`, `page`, `chunk_index` in every context snippet |
+
+### Diagnose each
+
+```bash
+# Evaluate retrieval independently of generation
+python3 -I -c "
+from sentence_transformers import SentenceTransformer, util
+import json
+
+model = SentenceTransformer('BAAI/bge-base-en-v1.5')
+# Load golden QA pairs: [{question, answer, source_doc_id}]
+# Check if top-k retrieved chunks contain the source_doc_id
+hits, total = 0, 0
+for qa in golden_qa_pairs:
+    q_emb = model.encode('query: ' + qa['question'], normalize_embeddings=True)
+    results = vector_db.search(q_emb, k=10)
+    if any(r.id == qa['source_doc_id'] for r in results):
+        hits += 1
+    total += 1
+print(f'Retrieval hit rate: {hits/total:.2%}')
+"
+
+# Run RAGAS evaluation
+pip install ragas
+python3 -I -c "
+from ragas import evaluate
+from ragas.metrics import faithfulness, answer_relevancy, context_recall
+from datasets import Dataset
+
+data = {'question': [...], 'answer': [...], 'contexts': [...], 'ground_truth': [...]}
+result = evaluate(Dataset.from_dict(data), metrics=[faithfulness, answer_relevancy, context_recall])
+print(result)
+"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What is the difference between retrieval precision and retrieval recall in a RAG context, and why do you care about both?
+2. A RAG system returns correct documents but the LLM still hallucinates. Where in the pipeline is the failure, and what is the fix?
+3. Why is chunk size a critical parameter in RAG, and what happens when chunks are too large versus too small?
+4. What does RAGAS faithfulness measure, and what score indicates a production-ready system?
+5. Explain the HyDE (Hypothetical Document Embeddings) technique and when it helps.
+6. Why must you use the same embedding model for query encoding and document encoding?
+7. A multi-hop question requires information from two separate documents. How does standard single-stage RAG fail here, and what approach addresses it?
+8. What metadata should every retrieved chunk carry, and why?
+9. You observe that retrieval hit rate is 0.95 but end-to-end answer quality is 0.6. Where should you look first?
+
+➡ Next: Module 6 — Hybrid Search (`06-hybrid-search.md`)

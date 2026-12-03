@@ -296,3 +296,53 @@ results = collection.query.near_vector(
 | Resource footprint | Lower (Rust) | Higher (JVM) |
 | Kubernetes operators | Helm chart, StatefulSet | Helm chart, Weaviate Operator |
 | gRPC | Yes | Yes (1.21+) |
+
+
+## Debugging Qdrant and Weaviate
+
+Qdrant and Weaviate failures split into two categories: incorrect query results from misconfigured filters or vector names, and operational failures from resource exhaustion.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| Qdrant payload filter returns 0 results despite matching data | Filter field name case mismatch or wrong `MatchValue` type | Use `qdrant_client.models.Filter` exactly; verify JSON payload keys |
+| Weaviate `near_vector` returns stale results | Weaviate's vector cache not invalidated after update | Disable cache in dev; version objects with timestamps |
+| Qdrant collection creation fails with gRPC error | Server not yet ready; `initialDelaySeconds` on readiness probe too short | Retry with exponential backoff; check `/readyz` endpoint |
+| Weaviate object insert rejected: schema violation | Property type mismatch (e.g., string into int field) | Fix client-side type coercion; run `client.schema.get()` to inspect |
+| ANN search latency spikes after bulk upsert | Index optimisation running post-bulk-load | Use `optimizers_config.indexing_threshold = 0` during load, re-enable after |
+| Qdrant multi-tenant query returns cross-tenant results | Missing tenant filter on query | Always include `must=[FieldCondition(key="tenant_id", ...)]` |
+| Weaviate vectorizer module errors out | API key for external model (OpenAI, Cohere) not in env | Set `X-OpenAI-Api-Key` header or env var per module docs |
+| Qdrant disk-index segment not loading on restart | mmap file missing or corrupted after unclean shutdown | Restore from snapshot; run `qdrant-recovery` if available |
+
+### Diagnose each
+
+```bash
+# Qdrant: check collection status and segment health
+curl http://localhost:6333/collections/my_collection | jq '.result.status'
+curl http://localhost:6333/collections/my_collection | jq '.result.segments_count'
+
+# Qdrant: inspect a point's payload
+curl -X POST http://localhost:6333/collections/my_collection/points   -H 'Content-Type: application/json'   -d '{"ids": [42], "with_payload": true, "with_vector": false}' | jq .
+
+# Weaviate: check cluster health and schema
+curl http://localhost:8080/v1/.well-known/ready
+curl http://localhost:8080/v1/schema | jq '.classes[].class'
+
+# Weaviate: inspect a specific object
+curl "http://localhost:8080/v1/objects/Document/<uuid>" | jq .
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Qdrant uses named vectors for multi-vector search. What must match between collection creation and query time for named vectors to work?
+2. What is the purpose of `optimizers_config.indexing_threshold` and why would you set it to 0 during a bulk load?
+3. In Weaviate, what is the difference between a `vectorizer` module and a `reranker` module?
+4. How does Qdrant's multi-tenancy model work, and what filter must every tenant query include?
+5. Compare Qdrant's payload filter architecture to pgvector's approach to filtered vector search.
+6. Weaviate uses GraphQL as its primary query API while Qdrant uses REST+gRPC. What is the operational implication for client library support?
+7. What does `hnsw_config.on_disk` do in Qdrant, and when would you enable it?
+8. A Qdrant pod restarts and takes 5 minutes to become ready. What is the likely cause and how do you configure probes appropriately?
+9. When would you choose Weaviate's built-in vectorizer modules over bringing your own embeddings?
+
+➡ Next: Module 5 — RAG Architecture (`05-rag-architecture.md`)

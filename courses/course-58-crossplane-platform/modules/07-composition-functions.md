@@ -199,3 +199,52 @@ kubectl describe xapp my-xr | grep -A 20 "Events:"
 # Common: template syntax error — the function returns an error in its response
 # and Crossplane sets Synced=False on the XR with the template error message
 ```
+
+## Debugging Composition Functions
+
+Function pipeline failures surface as `Synced=False` on the XR; the error message comes directly from the failing function's response.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| XR `Synced=False` with "template: ... error" | A Go template syntax error in a `function-go-templating` step | Check the exact error in `kubectl describe xr <name>`; validate the template locally with `go template` or `crossplane beta render` |
+| Composed resource deleted and recreated every reconciliation | Missing `gotemplating.fn.crossplane.io/composition-resource-name` annotation on template output | Add a unique stable annotation to every generated object in the template |
+| Function pod not starting | Function package image cannot be pulled, or the gRPC server crashed on startup | Run `kubectl get function` and check `HEALTHY` column; view pod logs in `crossplane-system` |
+| Template produces no resources for conditional block | Template condition evaluated to `false`; check the XR field being tested | Add a debug resource that always renders, or use `crossplane beta render` to trace the template output |
+| `function-auto-ready` not setting XR `Ready=True` | `function-auto-ready` is not the last step in the pipeline, or a composed resource has no `Ready` condition | Move `function-auto-ready` to the last pipeline step; check that all composed MRs report a `Ready` condition |
+| Pipeline step produces desired state but it's overwritten by the next step | A downstream step replaces the full desired state instead of merging into it | Each step should only modify the resources it owns — patch specific keys rather than replacing entire objects |
+| Custom function returns gRPC error | Bug in the function's `RunFunction` implementation | Check function pod logs; test the function locally using the crossplane function SDK's test harness |
+
+### Diagnose each
+
+```bash
+# Check all installed functions
+kubectl get function -o wide
+
+# View function pod logs for gRPC errors
+kubectl logs -n crossplane-system \
+  -l pkg.crossplane.io/revision=function-go-templating-* --tail=100
+
+# See function pipeline error on a specific XR
+kubectl describe xr <name> | grep -A 30 "Conditions"
+
+# Render a Composition locally without a cluster (dry run)
+crossplane beta render xr.yaml composition.yaml functions.yaml
+
+# Check events on the XR for step-level errors
+kubectl get events --field-selector involvedObject.name=<xr-name>
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain why Composition Functions were introduced — what three things can they do that the legacy `Resources` mode patch-and-transform cannot?
+2. Describe the function pipeline architecture: what does each step receive as input, and what does it return?
+3. Explain the five template variables available inside a `function-go-templating` template (`.observed.composite.resource`, `.observed.resources`, `.desired.composite.resource`, `.desired.resources`, `.context`).
+4. Describe what `function-auto-ready` does and why it must be the last step in the pipeline.
+5. Explain the purpose of the `gotemplating.fn.crossplane.io/composition-resource-name` annotation and what happens without it.
+6. Describe how `function-patch-and-transform` in Pipeline mode differs from the legacy `Resources` mode — functionally they are the same, so what is the actual advantage of Pipeline mode?
+7. Explain how to write a custom function — what gRPC method must it implement and what SDK is available?
+8. Describe how to debug a template that isn't producing the expected resources — what tool helps you trace function output without a cluster?
+
+➡ Next: Module 8 — Platform API Design

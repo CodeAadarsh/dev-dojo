@@ -162,3 +162,51 @@ This "zombie fencing" is why `transactional.id` must be stable and unique per pr
 - Idempotent producer (`enable.idempotence=true`) eliminates producer-level duplicates for a single session.
 - Transactions provide atomic multi-partition writes. Consumer must use `isolation.level=read_committed` to see only committed data.
 - Producer fencing via epochs prevents zombie producers. The `transactional.id` must be stable and unique.
+
+---
+
+## Debugging Kafka Producer
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Messages lost after leader crash | `acks=1` or `acks=0`; leader ACKed but followers hadn't replicated | Switch to `acks=all` and set `min.insync.replicas=2` |
+| `BufferExhaustedException` | RecordAccumulator full; `max.block.ms` exceeded | Increase `buffer.memory`, reduce `linger.ms`, or reduce send rate; also check if broker is slow and backpressure is propagating |
+| Duplicate messages after retry | Retries without idempotence | Enable `enable.idempotence=true`; this requires `acks=all` and limits `max.in.flight.requests.per.connection` to 5 |
+| `ProducerFencedException` | Another producer with the same `transactional.id` initialized and took over the epoch | Expected if you have rolling deploys; ensure only one active producer per `transactional.id`; old instance must call `close()` |
+| Transaction never commits (hangs) | Transaction coordinator broker unreachable or `transaction.timeout.ms` elapsed | Check `__transaction_state` topic health; confirm coordinator broker is up; `abortTransaction()` and retry |
+| Low throughput (<< expected) | `linger.ms=0`, small `batch.size`, or compression disabled | Set `linger.ms=5–50`, increase `batch.size` to 64–256 KB, enable `lz4` compression |
+| Serialization error on send | Schema mismatch between producer and Schema Registry | Confirm the subject name strategy matches; use `curl /compatibility` endpoint to verify before deploying |
+
+### Diagnose each
+
+```bash
+# Check if idempotence is active and what PID was assigned
+kafka-consumer-groups.sh --bootstrap-server :9092 --describe \
+  --group <group> 2>&1 | grep -i producer   # indirect — check producer metrics via JMX
+
+# Producer JMX metrics that matter
+# kafka.producer:type=producer-metrics,client-id=<id>,attribute=record-error-rate
+# kafka.producer:type=producer-metrics,client-id=<id>,attribute=record-send-rate
+# kafka.producer:type=producer-metrics,client-id=<id>,attribute=batch-size-avg
+
+# Transaction coordinator for a given transactional.id
+kafka-transactions.sh --bootstrap-server :9092 describe \
+  --transactional-id my-service-tx-1
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Trace a `producer.send(record)` call through the RecordAccumulator to the broker; name every queue and thread boundary.
+2. State the durability difference between `acks=1` and `acks=all`, and name the latency cost added by `acks=all`.
+3. Explain what the idempotent producer's `(PID, partition, sequence)` triple gives you, and name one scenario it does not cover.
+4. Describe the exactly-once transaction protocol: what `initTransactions()` does, what `commitTransaction()` sends to the coordinator, and when `read_committed` consumers see the records.
+5. Explain producer fencing via Producer Epoch: what triggers an epoch bump and what `ProducerFencedException` means for the old instance.
+6. State what `linger.ms` does and name a production scenario where you'd set it to `0` vs. `50`.
+7. Name the two settings to change first when a `BufferExhaustedException` appears in production.
+8. Explain why `transactional.id` must be stable and unique per pod in a Kubernetes Deployment with multiple replicas.
+
+➡ Module 03 — Consumers and Groups: offsets, rebalance protocols, and lag monitoring.

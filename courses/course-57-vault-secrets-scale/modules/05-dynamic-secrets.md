@@ -283,3 +283,59 @@ One Vault role per application. If two applications share a role and one is comp
 - Write explicit `revocation_statements` — do not rely on Vault's default DROP behavior.
 - Short `max_ttl` (24h or less) is the goal; Vault Agent handles the renewal loop.
 - Revoke leases on pod termination using `lease revoke -prefix` or Vault Secrets Operator cascade delete.
+
+
+## Debugging Dynamic Secrets
+
+Dynamic secret failures are almost always connection configuration or permission mismatches between Vault and the backing database—the error message tells you which layer failed.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `vault read database/creds/my-role` returns `connection failure` | Vault cannot reach the database host/port | Verify network policy; test with `vault write -f database/config/my-db/rotate-root` |
+| Credentials issued but application gets `role does not exist` | Creation statement uses PostgreSQL-specific syntax on MySQL | Use correct creation statements per database type |
+| Dynamic user has no privileges on required tables | Creation statement grants only `CONNECT`, not schema privileges | Add `GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO "{{name}}"` |
+| Lease TTL is 768h despite role `default_ttl=1h` | Token used to request creds has longer TTL than role | Shorter of token TTL or role TTL is used; check requesting token TTL |
+| `vault lease revoke` fails with `lease not found` | Lease already expired and auto-revoked | Nothing to do; verify creds are gone with `SELECT usename FROM pg_user` |
+| Application crashes on credential rotation | App hardcoded username in SQL queries | Use `current_user` in SQL or parameterise credentials |
+| `revocation_statements` not executing on MySQL | Statement uses PostgreSQL syntax | Use `DROP USER IF EXISTS '{{name}}'@'%'` for MySQL |
+| Root credential rotation fails | External system already changed the management password | Re-configure: `vault write database/config/my-db password=<new>` then `rotate-root` |
+
+### Diagnose each
+
+```bash
+# Test database connectivity from Vault
+vault write -f database/config/my-db/rotate-root
+# If it succeeds, connectivity and credentials are correct
+
+# Request credentials and inspect them
+vault read database/creds/my-role
+# Returns: username, password, lease_id, lease_duration
+
+# List active leases
+vault list sys/leases/lookup/database/creds/my-role/
+
+# Inspect a specific lease
+vault lease lookup <lease-id>
+
+# Revoke all leases for a role (incident response)
+vault lease revoke -prefix database/creds/my-role
+
+# Verify user was created in PostgreSQL
+psql -h db-host -U vault_root -c "SELECT usename, valuntil FROM pg_user WHERE usename LIKE 'v-%';"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What does `vault write -f database/config/my-db/rotate-root` do, and why is it the first step after configuring a database connection?
+2. Dynamic credentials have a `max_ttl`. What happens to an application holding credentials when `max_ttl` is reached?
+3. Why does Vault create a unique username per lease rather than a shared username with a rotating password?
+4. What is a `revocation_statement` and what happens if it is empty for a MySQL role?
+5. An application calls `vault write database/config/my-db/rotate-root` and it fails. Name three possible causes.
+6. How does Vault's lease system enable automated revocation when a pod terminates?
+7. What is the blast radius difference between a static shared database password and a Vault dynamic credential when one is compromised?
+8. `vault lease renew <lease-id>` extends the lease. What constraint prevents the lease from being renewed past `max_ttl`?
+9. In a Kubernetes deployment, what component is responsible for renewing database credential leases before they expire?
+
+➡ Next: Module 6 — Kubernetes Integration (`06-kubernetes-integration.md`)

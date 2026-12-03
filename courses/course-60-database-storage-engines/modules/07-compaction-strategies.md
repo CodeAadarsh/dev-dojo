@@ -108,3 +108,46 @@ Size-tiered on the same workload:
 **Compaction backlog**: `rocksdb.num-files-at-level0` > 20 → leveled compaction is behind.
 
 **Bloom filter miss rate**: `rocksdb.bloom-filter-useful` counter — if misses are high, increase bits-per-key or evaluate if the key access pattern generates too many lookups for absent keys.
+
+## Debugging Compaction Strategies
+
+Symptoms here center on write stalls, space spikes, and mismatched compaction strategy for the workload.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Disk usage 2–3× expected data size after writes | STCS space amplification or unmerged SSTable backlog | Switch to leveled compaction; monitor `rocksdb.live-sst-files-size` vs. `total-sst-files-size` |
+| Write throughput drops to near-zero intermittently | Hard write stall: L0 count hit `level0_stop_writes_trigger` | Increase `max_background_compactions`; tune stop trigger upward (at cost of read latency) |
+| `bloom-filter-useful` counter low; many unnecessary disk reads | Bloom filter misconfigured or missing for a column family | Increase `bits_per_key` from 10 to 15; verify `NewBloomFilterPolicy` is set |
+| Compaction never catches up under sustained write load | Compaction I/O throughput < write I/O throughput | Reduce write rate via backpressure; add NVMe devices; increase `max_background_jobs` |
+| SSD wearing out 2–3× faster than expected | High write amplification (25–40×) under random key workload | Tune `level_multiplier`; consider prefix compaction or time-bucket key partitioning |
+| Read latency variance: p50 fine, p99 terrible | Random compaction I/O pauses stalling reads | Throttle compaction via `rate_limiter`; monitor `rocksdb.write-stall-micros` |
+| FIFO compaction deletes data earlier than expected | TTL budget exceeded due to data growth outpacing the size limit | Increase `compaction_options_fifo.max_table_files_size`; set explicit per-key TTL |
+
+### Diagnose each
+
+```bash
+# Monitor RocksDB compaction stats from the log
+grep -E "Compaction|Write stall|Level|WA" /var/log/rocksdb/LOG | tail -30
+
+# Measure write amplification manually during a workload
+# Start iostat in background, record wkB/s for duration
+iostat -x 2 60 /dev/nvme0n1 | awk '/nvme0n1/ {sum+=$8; n++} END {print "avg wkB/s:", sum/n}'
+
+# Check L0 file count in a TiKV-backed system (Prometheus)
+# rocksdb_num_files_at_level{cf="default",level="0"}
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Define write amplification, read amplification, and space amplification and state the fundamental law about optimizing all three simultaneously.
+2. Describe the STCS algorithm step by step and state its typical WA, RA, and SA numbers.
+3. Describe the leveled compaction algorithm step by step and explain how it enforces the key-disjoint invariant.
+4. Compare STCS and leveled compaction on a write-heavy vs. read-heavy workload and name a production system that uses each.
+5. Explain what FIFO compaction does and name the workload type it is designed for.
+6. Describe a RocksDB write stall: what triggers the soft stall vs. the hard stall and how to identify it in metrics.
+7. Explain why high write amplification accelerates SSD wear and describe how to calculate actual WA on a running system.
+8. State two operational signals that indicate compaction is falling behind and describe how to interpret each one.
+
+➡ Next: Module 8 — Storage Engine Benchmarking

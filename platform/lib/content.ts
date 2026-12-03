@@ -49,6 +49,7 @@ export type Course = {
   dir: string;
   modules: CourseModule[];
   challenges: Challenge[];
+  overview: string;
 };
 
 function safeReadJson(file: string): Record<string, unknown> | null {
@@ -155,6 +156,7 @@ export function listCourses(): Course[] {
       dir,
       modules: readModules(dir),
       challenges: readChallenges(dir, id, slug),
+      overview: readFileSafe(path.join(dir, 'overview.md')),
     });
   }
   return courses.sort((a, b) => a.order - b.order);

@@ -294,3 +294,55 @@ The OCI image contains the `.wasm` file and `spin.toml`, not a filesystem layer.
 4. Component composition in Spin allows in-process calls between WASM modules via WIT interfaces.
 5. SpinApp CRD + spin-operator = Kubernetes-native WASM deployment with no container image layers.
 6. WASM OCI images contain the `.wasm` artifact itself, not filesystem layers — unpacked and JIT-compiled at runtime.
+
+---
+
+## Debugging Spin Applications
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `spin build` fails: `could not find wasm32-wasip1 target` | Rust target not installed | Run `rustup target add wasm32-wasip1` |
+| `spin up` starts but requests return 500 | The component panicked; Spin converts unhandled panics to 500 | Run `spin up --log-dir /tmp/spin-logs` and inspect the log file for the panic message |
+| Route not matching: `404 Not Found` for a path you defined | Route in `spin.toml` does not match the request path, or stale build | Check that `[[trigger.http]] route` matches exactly; run `spin build && spin up` |
+| Key/value `Store::open_default()` fails with error | `key_value_stores` not declared in `spin.toml` for the component | Add `[component.NAME.key_value_stores] default = "default"` to `spin.toml` |
+| `SpinApp` pod stuck `ContainerCreating` | RuntimeClass `containerd-shim-spin` not installed on the node | Check KWasm has provisioned the spin shim: `kubectl get runtimeclass` |
+| OCI push fails: `unsupported media type` | Registry does not support WASM OCI artifacts | Use `ttl.sh` for testing or a registry with WASM artifact support (GHCR, ECR) |
+| Component composition fails: import not found | `[component.NAME.dependencies]` references a WIT interface not exported by the dependency | Inspect both components with `wasm-tools component wit`; ensure interface names and package versions match |
+| TypeScript component returns empty response | `export default { fetch }` not implemented or the router is not wired to the export | Ensure `export default { async fetch(req) { return router.fetch(req); } }` is present |
+
+### Diagnose each
+
+```bash
+# Check spin version and available templates
+spin --version
+spin templates list
+
+# View component logs from spin up
+spin up --log-dir /tmp/spin-logs
+cat /tmp/spin-logs/app.log
+
+# Inspect deployed SpinApp status on Kubernetes
+kubectl describe spinapp hello-spin -n default
+kubectl get events -n default --sort-by=.lastTimestamp | tail -20
+
+# Check OCI artifact contents after pulling
+oras pull ttl.sh/my-app:latest
+wasm-objdump -h *.wasm
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the Spin execution model: when does your component function get called, what arguments does it receive, and what must it return?
+2. Explain the `[[trigger.http]]` stanza in `spin.toml` — what is mapped to what, and what happens if two triggers share the same route?
+3. Walk through the `#[http_component]` macro's role: what WASI interface does it wire to, and what would you have to write without it?
+4. How does Spin's key/value store work in local development versus in production on Fermyon Cloud or a Kubernetes cluster?
+5. Explain what the `SpinApp` CRD does when you apply it — what Kubernetes resources does the spin-operator create, and what runtime executes the WASM?
+6. Describe how component composition works in Spin: how is dependency resolution done, and what protocol do components use to communicate?
+7. What is a WASM OCI artifact — how does it differ from a standard container image, and what does it contain?
+8. Why does a Spin component have no `main()` function and no TCP socket listener, and what handles those concerns instead?
+
+➡ Next: Module 06 — KWasm Operator: Running WASM Workloads in Kubernetes

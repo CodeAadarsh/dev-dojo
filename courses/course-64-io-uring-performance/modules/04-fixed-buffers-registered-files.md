@@ -237,3 +237,51 @@ This is what a database WAL writer looks like in production.
 | Registered files | `fdget()` reference count per op | Minor (pointer table) |
 | Provided buffers | Pre-assignment of buffer to socket | PBUF ring mmap |
 | All three combined | Per-operation kernel overhead approaches zero | Upfront registration |
+
+---
+
+## Debugging Fixed Buffers and Registered Files
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `io_uring_register_buffers` returns `-ENOMEM` | Total buffer size exceeds `RLIMIT_MEMLOCK` | Check `ulimit -l`; raise with `ulimit -l unlimited` or set in `/etc/security/limits.conf`; in containers use `--ulimit memlock=<bytes>:<bytes>` |
+| `io_uring_register_buffers` returns `-EINVAL` | `iov_len` is 0, `iov_base` is not page-aligned, or iovec count exceeds kernel limit | Use `posix_memalign(&buf, 4096, size)` for alignment; keep count under `UIO_MAXIOV` |
+| `IORING_OP_READ_FIXED` returns `-EFAULT` | Buffer pointer in SQE does not exactly match the registered buffer at that index | The `addr` in the SQE must equal `iovecs[buf_index].iov_base`; use the same pointer from registration |
+| `IOSQE_FIXED_FILE` SQE returns `-EBADF` | The index in the `fd` field exceeds the registered file count, or the fd slot was never populated | Verify file table size; use `IORING_REGISTER_FILES_UPDATE` to populate slots before use |
+| Provided buffer CQE returns `res=-ENOBUFS` | Buffer pool exhausted — all provided buffers are in-flight | Replenish the buffer ring after processing each CQE; return buffers as soon as the data is consumed |
+| Memory usage grows unbounded with fixed buffers | Pages are pinned as long as the io_uring instance exists | Unregister with `io_uring_unregister_buffers` when done; close the ring to release all pinned pages |
+| Performance improvement from fixed buffers is negligible | I/O depth is too low; pinning overhead is small at under 100K IOPS | Increase `iodepth` and batch size; fixed buffers benefit high-throughput (>100K IOPS) workloads most |
+
+### Diagnose each
+
+```bash
+# Check RLIMIT_MEMLOCK before registering large buffers
+ulimit -l        # in KB
+getconf PAGE_SIZE  # usually 4096
+
+# Estimate memory required for registration
+python3 -c "print(f'Need: {8 * 65536 // 1024} KB for 8 × 64KB buffers')"
+
+# Verify fixed file registration in strace
+strace -e io_uring_register ./myapp 2>&1 | grep REGISTER
+
+# Check a process's locked memory limit
+cat /proc/<pid>/limits | grep -i locked
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain what `get_user_pages` does and why it is called on every regular `read()`/`recv()` syscall — what does fixed buffer registration eliminate?
+2. What is the difference between `IORING_OP_READ` and `IORING_OP_READ_FIXED` — which fields in the SQE differ, and what does the kernel skip with the fixed variant?
+3. Explain what `fdget()` does and why it is a bottleneck on multi-threaded workloads — what does `IOSQE_FIXED_FILE` eliminate?
+4. Describe the provided buffer mechanism: what problem does it solve that plain fixed buffers cannot, and what flag on the SQE enables it?
+5. What limit controls how much memory can be pinned for fixed buffers, and what error do you get if you exceed it?
+6. How do you replace a single entry in a registered file table without re-registering all files?
+7. Write from memory the two steps of using fixed buffers: registration with `io_uring_register_buffers` and usage with the correct prep function name.
+8. Under what workload conditions are fixed buffers worth the setup complexity, and when is the benefit negligible?
+
+➡ Next: Module 05 — io_uring Networking: Accept, Recv, Send, and Zero-Copy

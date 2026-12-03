@@ -196,3 +196,55 @@ Adding `user_id` as a log attribute is fine for Elasticsearch but can explode Lo
 
 **Pitfall 4: Clock skew between log timestamp and trace timestamp**
 Logs use the server's local clock; traces may use a different source. If clocks are skewed by more than a few seconds, log correlation in Grafana will show logs that appear *after* the trace ended. Use NTP/chrony consistently.
+
+---
+
+## Debugging OTel Logs
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `trace_id` is all zeros in log records | Log was written outside an active span, or bridge not installed | Ensure the OTel log bridge appender is configured; verify logs are written inside a span context (not in background threads without propagated context) |
+| Logs not appearing in Loki after OTLP export | Collector `lokiexporter` misconfigured or Loki endpoint unreachable | Check Collector logs for export errors; verify `OTEL_LOGS_EXPORTER=otlp` is set and endpoint is correct; use `debugexporter` to confirm logs reach the Collector |
+| Grafana "Related logs" shows nothing for a trace | `trace_id` field not indexed as a label in Loki; Tempo→Loki derived field not configured | Configure the Tempo→Loki derived field in Grafana using `trace_id`; ensure Loki receives `trace_id` as a stream label or structured metadata |
+| Logs appear *after* the trace ended in Grafana | Clock skew between application host and Loki ingest | Verify NTP/chrony synchronization; check `ObservedTimestamp` vs `Timestamp` difference; ensure consistent time source across all pods |
+| INFO logs missing from OTel export (only WARN+) | Log framework configured at WARN level; bridge only sees what the framework lets through | Temporarily lower log level to DEBUG to confirm bridge works; consider emitting all error spans to OTel regardless of log level |
+| Loki label cardinality explosion | High-cardinality attribute (e.g., `user_id`) added as a Loki label | Use Loki's `structured_metadata` for high-cardinality fields; only index low-cardinality fields as labels |
+
+### Diagnose each
+
+```bash
+# Verify trace_id is being injected (Python example)
+# After LoggingInstrumentor().instrument():
+# log output should include otelTraceID=<trace_id>
+python -c "
+import logging
+from opentelemetry.instrumentation.logging import LoggingInstrumentor
+LoggingInstrumentor().instrument(set_logging_format=True)
+logging.basicConfig(format='%(otelTraceID)s %(message)s')
+logging.info('test message')
+"
+
+# Check OTel Collector log pipeline
+kubectl logs -n otel deploy/otel-collector | grep -iE "log|loki|error"
+
+# Query Loki by trace_id directly
+curl -G http://loki:3100/loki/api/v1/query_range \
+  --data-urlencode 'query={trace_id="4bf92f3577b34da6a3ce929d0e0e4736"}' \
+  --data-urlencode 'start=1700000000000000000'
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the two OTel log record fields that enable trace correlation and state exactly what each stores.
+2. Explain the bridge approach: what does the log4j2 or logback bridge do so application code does not have to?
+3. State the difference between `Timestamp` and `ObservedTimestamp` in the OTel log data model.
+4. Explain what `LoggingInstrumentor().instrument()` does in Python and what it injects into each log record.
+5. Describe the full Grafana correlation workflow from a p99 latency alert to the exact log line, naming each tool and data source involved.
+6. State why adding `user_id` as a Loki label is dangerous; name the alternative mechanism Loki provides for high-cardinality fields.
+7. Name two OTel Collector log receivers and state what input source each reads from.
+
+➡ Module 05 — OTel Collector: pipeline architecture, processors, and agent vs. gateway patterns.

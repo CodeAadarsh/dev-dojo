@@ -16,9 +16,14 @@ export default async function ModulePage({
 
   return (
     <article className="mx-auto max-w-3xl space-y-8">
-      <Link href={`/courses/${course}`} className="text-sm text-dim transition-colors hover:text-accent">
-        ← {data.course.title}
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link href={`/courses/${course}`} className="text-sm text-dim transition-colors hover:text-accent">
+          ← {data.course.title}
+        </Link>
+        <span className="text-xs text-faint">
+          Module {data.module.order} of {data.course.modules.length}
+        </span>
+      </div>
 
       <div className="glass-strong rounded-2xl px-6 py-8 sm:px-10 sm:py-10">
         <MarkdownView source={data.content} />

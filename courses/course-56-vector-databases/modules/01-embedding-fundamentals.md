@@ -143,3 +143,57 @@ print(scores)  # [0.82, 0.21]  — first passage wins
 - Higher dimensions cost storage and latency; MRL lets you trade both.
 - Asymmetric models (E5, BGE-M3) require specific prefixes — getting this wrong silently degrades quality.
 - Token limits differ wildly across models; chunk your text to fit.
+
+
+## Debugging Embedding Quality
+
+Most embedding problems are silent—queries return results, but the wrong ones—making these issues hard to spot without ground-truth evaluation.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| Semantically related docs rank below unrelated ones | Wrong model for the domain (e.g., generic model on code) | Benchmark domain-specific models; use `MTEB` leaderboard |
+| Query returns nothing even with low threshold | Query prefix missing (E5/BGE-M3 require `query:` prefix) | Add `query:` prefix to query strings, `passage:` to documents |
+| Embeddings for two identical strings differ | Tokenizer padding mismatch or model loaded twice with different configs | Pin `transformers` version; load model once |
+| Similarity scores are all near 1.0 | Vectors not L2-normalised before dot product | Call `normalize_embeddings=True` or `F.normalize()` |
+| Long documents score poorly | Input exceeds model's token limit; tail is silently truncated | Chunk documents to ≤ 512 tokens; use sentence-window chunking |
+| Multilingual queries match only English docs | Monolingual model (e.g., `all-MiniLM`) used on multilingual corpus | Switch to multilingual model: `paraphrase-multilingual-MiniLM` or `multilingual-e5-large` |
+| Embedding service OOM on large batches | Batch size too large for available VRAM | Reduce batch size; use `text-embeddings-inference` with `--max-batch-tokens` |
+| Retrieval degrades after model upgrade | New model produces incompatible vector space | Re-embed entire corpus; never mix vectors from different models in one collection |
+
+### Diagnose each
+
+```bash
+# Check if model is normalising embeddings
+python3 -I -c "
+from sentence_transformers import SentenceTransformer
+import numpy as np
+model = SentenceTransformer('BAAI/bge-base-en-v1.5')
+emb = model.encode(['test'], normalize_embeddings=True)
+print('L2 norm:', np.linalg.norm(emb[0]))  # should be ~1.0
+"
+
+# Measure NDCG@10 on a golden dataset with BEIR
+pip install beir
+python3 -I -c "
+from beir import util
+from beir.datasets.data_loader import GenericDataLoader
+from beir.retrieval.evaluation import EvaluateRetrieval
+# load your dataset, run retrieval, compare
+"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What does L2 normalisation of an embedding vector do to cosine similarity calculations?
+2. Why do E5 and BGE-M3 models require a `query:` prefix on queries and `passage:` on documents, while `all-MiniLM` does not?
+3. A 2048-token document is passed to a model with a 512-token limit. What happens, and how do you fix it?
+4. You switch from `all-MiniLM-L6-v2` to `bge-large-en-v1.5`. When must you re-embed the existing corpus?
+5. Explain the difference between symmetric and asymmetric embedding tasks.
+6. What is MRL (Matryoshka Representation Learning) and what trade-off does it enable?
+7. A retrieval system uses dot product similarity. Under what condition is this equivalent to cosine similarity?
+8. Name three factors that determine which embedding model to choose for a production system.
+9. You are indexing medical literature with technical terminology. Why would a general-purpose embedding model underperform?
+
+➡ Next: Module 2 — ANN Algorithms (`02-ann-algorithms.md`)

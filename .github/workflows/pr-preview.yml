@@ -13,7 +13,7 @@ jobs:
     name: Changed-content preview comment
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Build summary
@@ -48,7 +48,7 @@ jobs:
           } > comment.md
       - name: Post sticky comment
         continue-on-error: true # fork PRs get a read-only token
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: dojo-pr-preview
           path: comment.md
@@ -62,7 +62,7 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy preview
         id: deploy
         if: ${{ env.VERCEL_TOKEN != '' }}
@@ -74,7 +74,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Comment preview URL
         if: ${{ steps.deploy.outputs.url != '' }}
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: dojo-vercel-preview
           message: "Live preview: ${{ steps.deploy.outputs.url }}"

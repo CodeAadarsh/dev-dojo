@@ -289,3 +289,52 @@ bpftrace -e 'tracepoint:syscalls:sys_enter_io_uring_enter { @[comm] = count(); }
 ```
 
 A well-tuned io_uring application should show 1–10 `io_uring_enter` calls per second (from periodic waits), not thousands. If you see hundreds per second, you are not batching effectively.
+
+---
+
+## Debugging Ring Protocol Issues
+
+Memory ordering and ring flow bugs are intermittent on strongly-ordered CPUs (x86) but consistent on weakly-ordered ones (ARM).
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Operations complete out of expected order | Missing `IOSQE_IO_LINK` flag between dependent SQEs | Add `IOSQE_IO_LINK` to all but the last SQE in a dependent chain |
+| Linked chain SQE returns `-ECANCELED` with no apparent error | The first SQE in the chain returned a non-zero error | Check every CQE `res` in the chain; a negative res on any linked SQE cancels all subsequent ones |
+| Writes to SQE fields appear to be ignored | `store_release` to `sq_tail` issued before SQE fields were written (CPU reorder on ARM) | Ensure all SQE fields are written before the atomic `store_release`; use liburing to avoid this |
+| `io_uring_get_sqe` returns NULL but ring should have space | CQ overflow stalls SQ processing — kernel cannot post CQEs so it stops consuming SQEs | Drain CQEs more aggressively; check `io_uring_cq_has_overflow()` before each submit |
+| SQPOLL: operations submitted but never complete | `io_sq_thread` went to sleep after `sq_thread_idle` ms | Check `IORING_SQ_NEED_WAKEUP` before advancing tail; call `io_uring_enter` with `IORING_ENTER_SQ_WAKEUP` |
+| `IOSQE_IO_DRAIN` causes all subsequent ops to stall | Drain SQE is waiting for all prior ops, some of which are waiting on slow I/O | Use `IOSQE_IO_LINK` for sequential dependencies instead of `DRAIN`; reserve drain for barrier semantics only |
+| Non-zero `cqe->res` for `IORING_OP_NOP` | The NOP was linked and a prior SQE in the chain failed; NOP was cancelled with `-ECANCELED` | Check all CQEs in the chain in order; `-ECANCELED` on a NOP means the chain was broken earlier |
+
+### Diagnose each
+
+```bash
+# Trace io_uring SQE submissions and completions
+bpftrace -e '
+  tracepoint:io_uring:io_uring_submit_sqe { printf("submit op=%d\n", args->op); }
+  tracepoint:io_uring:io_uring_complete    { printf("complete res=%d\n", args->res); }
+'
+
+# Count io_uring_enter calls per second (measure batching efficiency)
+perf stat -e syscalls:sys_enter_io_uring_enter -p <pid> sleep 5
+
+# Check for CQ overflow events
+bpftrace -e 'tracepoint:io_uring:io_uring_cqring_wait { @cq_waits = count(); }'
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the two-step SQE indirection: what is `sq_array[]` for, and what index mapping does liburing use by default?
+2. Walk through the memory ordering requirement when advancing `sq_tail` on ARM versus x86 — what instruction type is needed and why?
+3. Describe `IOSQE_IO_LINK` semantics: if SQE0 → SQE1 → SQE2 are chained and SQE1 returns `-EIO`, what happens to SQE2?
+4. Explain `IOSQE_IO_DRAIN` and state a scenario where it is the correct tool and a scenario where `IOSQE_IO_LINK` is the better choice.
+5. What is the SQPOLL idle mechanism — when does `io_sq_thread` sleep, what flag signals this to userspace, and what must userspace do to wake it?
+6. Describe the two completion harvesting strategies (wait vs peek) and state when you would choose each.
+7. What is CQ overflow, what causes it, and how does `IORING_FEAT_NODROP` change the behavior?
+8. How many `io_uring_enter` calls per second should a well-tuned io_uring application make, and what does a high count indicate?
+
+➡ Next: Module 04 — Fixed Buffers & Registered Files: Eliminating Per-Call Overhead

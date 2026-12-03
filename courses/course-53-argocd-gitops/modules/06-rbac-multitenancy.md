@@ -224,3 +224,48 @@ kubectl get app -n argocd -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.
 # See current RBAC policy
 kubectl get cm argocd-rbac-cm -n argocd -o jsonpath='{.data.policy\.csv}'
 ```
+
+## Debugging RBAC & Multitenancy
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Application sync fails with "repository not permitted" | The Application's source repo is not listed in the AppProject's `sourceRepos` | Add the repo URL to the AppProject `sourceRepos` list |
+| Application sync fails with "namespace not permitted" | The destination namespace is not covered by any entry in AppProject `destinations` | Add `{server: ..., namespace: <namespace>}` to `destinations` |
+| Application sync fails with "resource kind not permitted" | The AppProject has a `clusterResourceBlacklist` blocking the resource kind | Add the kind to `clusterResourceWhitelist` or move to the platform project |
+| User can log in via SSO but has no access to applications | RBAC policy `g` rule doesn't map the user's OIDC group to an ArgoCD role | Check `kubectl get cm argocd-rbac-cm -n argocd -o jsonpath='{.data.policy\.csv}'` for the group mapping |
+| All users get `role:admin` unexpectedly | `policy.default` in `argocd-rbac-cm` is set to `role:admin` | Set `policy.default: role:readonly` |
+| Dex login redirects fail with CSRF or redirect_uri errors | ArgoCD's `url` in `argocd-cm` doesn't match the OAuth app's registered redirect URI | Align `server.host` or `url` in `argocd-cm` with the GitHub OAuth app's callback URL |
+| CI token expired mid-pipeline | Project role token TTL is too short | Generate a longer-lived token with `--expires-in 72h` or use a service account with a Kubernetes Secret-based token |
+
+### Diagnose each
+
+```bash
+# What RBAC policy is currently active?
+kubectl get cm argocd-rbac-cm -n argocd -o jsonpath='{.data.policy\.csv}'
+
+# Which projects have unrestricted source repos?
+kubectl get appproject -n argocd -o json \
+  | jq '.items[] | select(.spec.sourceRepos[] == "*") | .metadata.name'
+
+# What is the current user's effective permissions?
+argocd account get-user-info
+
+# Which Applications belong to which project?
+kubectl get app -n argocd \
+  -o custom-columns='NAME:.metadata.name,PROJECT:.spec.project,SYNC:.status.sync.status'
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain what an AppProject restricts and name the four dimensions it controls.
+2. Describe what happens when an Application in `team-alpha` project tries to sync to a namespace not listed in that project's `destinations`.
+3. Explain what the `argocd.argoproj.io/managed-by` label on a namespace does, beyond what AppProject destinations alone provide.
+4. Write the Casbin policy line that allows the group `myorg:developers` to sync Applications in any project.
+5. Explain the difference between project roles (with tokens) and SSO groups, and give the correct use case for each.
+6. Describe the full Dex login flow: what happens from "click Login via GitHub" to ArgoCD granting access.
+7. Explain the security risk of `{group: '*', kind: '*'}` in `clusterResourceWhitelist` and what an attacker could do with it.
+8. Describe three namespace isolation anti-patterns and the specific blast-radius consequence of each.
+
+➡ Next: Module 7 — Secrets with ArgoCD

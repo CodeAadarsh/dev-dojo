@@ -281,3 +281,53 @@ The WAT spec allows mixing both freely within the same function. `wat2wasm` acce
 4. Linear memory is accessed via `i32.load`/`i32.store` with static offset; out-of-bounds traps.
 5. Data sections initialize memory at instantiation time; strings pass as (ptr, len) pairs.
 6. `memory.grow` returns -1 on failure, old size on success; always check the return value.
+
+---
+
+## Debugging WAT Compilation
+
+Errors in WAT manifest at compile time (`wat2wasm`) or at runtime as traps.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `wat2wasm: type mismatch` | Stack has wrong type at an instruction (e.g., `i32.add` with an `f32` on the stack) | Trace through the instructions and verify the type stack at each step |
+| `wat2wasm: expected i32, got nothing` | Popping from an empty stack | Add a `local.get` or `i32.const` before the instruction that needs an operand |
+| `function body must end with correct type` | Function returns wrong type or nothing when a type is declared | Ensure the last value on the stack matches the `(result ...)` type |
+| `RuntimeError: unreachable executed` | `unreachable` instruction hit, often from an unhandled branch path | Verify all `block`/`loop`/`if` paths push the declared result type |
+| `memory.grow` returns -1 | Host or runtime refuses memory growth (maximum pages exceeded) | Declare a max in `(memory min max)` and check the return value of `memory.grow` before proceeding |
+| `wasmtime --invoke` wrong argument count | Invoking an exported function with wrong number of args | Check the export's `(param ...)` types with `wasm-objdump -x` |
+| `invalid label` or `unknown variable` | Named identifier (`$name`) not in scope | Check that locals and labels are spelled consistently and declared before use |
+| Loop runs forever | `br $loop` without a `br_if $exit` guard before it | Add a conditional break that exits the loop when the termination condition is met |
+
+### Diagnose each
+
+```bash
+# Compile and show detailed error location
+wat2wasm --debug-names my.wat -o my.wasm 2>&1
+
+# Run and capture trap message
+wasmtime --invoke add my.wasm 3 5
+
+# View all exports and their types
+wasm-objdump -x my.wasm | grep -A5 "Export"
+
+# Validate the compiled module
+wasm-validate my.wasm
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Write the WAT for a module that exports a function `max(a i32, b i32) -> i32` returning the larger of two integers using an `if` block.
+2. Explain how `br $b` inside a `block` differs from `br $l` inside a `loop` — what instruction does each jump to?
+3. Describe the difference between folded and unfolded WAT syntax and explain why both produce identical binaries.
+4. What does `memory.grow` return on success and on failure, and why must you always check the return value?
+5. Explain how a string is passed from a WASM module to a host: what goes in the return value, and where is the data?
+6. What happens if a WASM function's declared `(result i32)` does not match the actual stack state at the end of the function body?
+7. Walk through how `i32.load offset=4` works: what address does it actually read from, and what happens if that address is out of bounds?
+8. What is the purpose of the `data` section, and when does its content get copied into linear memory?
+
+➡ Next: Module 03 — Wasmtime & WASMEdge: Embedding Runtimes and the Component Model

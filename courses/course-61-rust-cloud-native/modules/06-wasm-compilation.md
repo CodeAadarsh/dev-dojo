@@ -269,3 +269,51 @@ This is the future of WASM modularity but tooling is still maturing. Use WASI pr
 | `wasm-opt` | Optimize binary size and speed post-compile |
 
 **Next:** Module 07 covers writing a Kubernetes operator in Rust using the kube-rs crate.
+
+## Debugging WASM Compilation
+
+WASM failures span build toolchain issues, runtime capability mismatches, and binary size problems.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| WASM binary is several MB; too large for edge deployment | Debug symbols included; LTO and size optimization disabled | Build `--release`; set `opt-level = "s"` and `lto = true`; run `wasm-opt -Oz` |
+| `wasm-pack build` fails with "crate-type must include cdylib" | Library crate type not configured for WASM | Add `crate-type = ["cdylib"]` under `[lib]` in `Cargo.toml` |
+| `wasmtime Module::from_file` returns an error on a valid `.wasm` | WASM compiled for wrong target (`wasm32-unknown-unknown` vs `wasm32-wasi`) | Verify target with `wasm-objdump -x`; use the target that matches the runtime's expectations |
+| JS cannot call Rust function; TypeError: "not a function" | `#[wasm_bindgen]` macro missing or function not marked as exported | Add `#[wasm_bindgen]` to every exported function; rebuild with `wasm-pack build` |
+| WASI module cannot read files even with the correct path | Capability not granted at runtime startup | Pass `--dir=.` to wasmtime or configure `WasiCtxBuilder::preopened_dir` with the correct path |
+| Memory-bound computation runs but returns corrupt output | WASM linear memory read/write offset calculated incorrectly | Verify pointer arithmetic; use bounds checks around `memory.write`; use `memory.data_unchecked_mut` only within known bounds |
+| `wasm-opt` optimization removes an exported function | Function not marked for export at link time | Ensure `#[wasm_bindgen]` or `#[no_mangle]` is present; pass `--preserve-exports` to wasm-opt |
+
+### Diagnose each
+
+```bash
+# Inspect WASM module exports and imports
+brew install wabt
+wasm-objdump -x target/wasm32-wasi/release/my_module.wasm | grep -E "Export|Import"
+
+# Compare binary size before and after wasm-opt
+ls -lh target/wasm32-wasi/release/my_module.wasm
+wasm-opt -Oz target/wasm32-wasi/release/my_module.wasm -o optimized.wasm
+ls -lh optimized.wasm
+
+# Disassemble to WAT text format for inspection
+wasm2wat target/wasm32-wasi/release/my_module.wasm | grep -E "func|export|import" | head -30
+
+# Run module with wasmtime and grant file access
+wasmtime --dir=. target/wasm32-wasi/release/my_binary.wasm
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the three Rust WASM compilation targets, describe what host API each has access to, and name the production use case for each.
+2. Describe the WASI capability model: what it means for file access, and how the runtime grants capabilities at startup rather than trusting the module's own requests.
+3. Explain what `wasm-pack build --target web` produces and which files are needed to call Rust functions from a browser.
+4. Describe how `wasmtime` runs a WASM module: how the Engine, Module, Store, and Instance relate to each other.
+5. Explain how data is passed between a Rust host and a WASM guest via linear memory and why you must write bytes to a known offset before calling the WASM function.
+6. Describe what `wasm-opt -Oz` does and why running it after `cargo build --release` is recommended for production deployments.
+7. Explain the WASM Component Model's WIT interface definition and state why WASI preview 1 (`wasm32-wasi`) is recommended for production today.
+8. State two reasons Rust is the dominant language for production WASM modules compared to Go or other GC languages.
+
+➡ Next: Module 7 — Kubernetes Operator in Rust

@@ -179,3 +179,53 @@ For Kafka-centric data pipelines, Avro is the most common choice. If you're inte
 - Use `BACKWARD_TRANSITIVE` or `FULL_TRANSITIVE` for event sourcing patterns where consumers replay from offset 0.
 - The REST API lets you check compatibility before deploying (`/compatibility/subjects/{subject}/versions/latest`).
 - Subject naming strategy controls what schemas are grouped for compatibility checks. Use `RecordNameStrategy` for reusable record types.
+
+---
+
+## Debugging Schema Registry
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `Schema being registered is incompatible` on produce | New schema violates the subject's compatibility mode | Use `/compatibility` endpoint to check before deploying; fix the schema change to be compatible, or change compatibility mode deliberately |
+| Consumer throws `SerializationException: Unknown magic byte` | Message was produced without Schema Registry (raw bytes, no 0x00 magic byte) | Confirm all producers use `KafkaAvroSerializer`; check for mixed-serializer deployments |
+| Consumer deserializes with wrong schema (silent field corruption) | Consumer using `TopicNameStrategy` but producer registered under `RecordNameStrategy` | Align subject naming strategy across producer and consumer; check the actual subject name with `GET /subjects` |
+| Schema cache returning stale ID after registry restart | Local schema cache in SDK not invalidated | Configure `schema.registry.cache.expiry.secs` to a reasonable TTL; restart the client if needed |
+| BACKWARD check passes but old consumer breaks | Added a required field (no default); BACKWARD only checks structural rules, not all runtime semantics | Always add fields as optional with `"type": ["null", "T"], "default": null`; use `FULL` mode if both directions must work |
+| Cross-topic schema pollution | Multiple topics sharing the same subject under `RecordNameStrategy` get incompatible evolutions | Use `TopicRecordNameStrategy` for polymorphic topics; clearly document subject ownership |
+
+### Diagnose each
+
+```bash
+# List all registered subjects
+curl http://schema-registry:8081/subjects
+
+# Check compatibility of a proposed schema before registering
+curl -X POST \
+  http://schema-registry:8081/compatibility/subjects/orders-value/versions/latest \
+  -H "Content-Type: application/vnd.schemaregistry.v1+json" \
+  -d '{"schema": "{\"type\":\"record\",\"name\":\"Order\",\"fields\":[...]}"}' | jq .
+
+# Get current compatibility level for a subject
+curl http://schema-registry:8081/config/orders-value
+
+# List all versions for a subject and fetch a specific one
+curl http://schema-registry:8081/subjects/orders-value/versions
+curl http://schema-registry:8081/subjects/orders-value/versions/2
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the 5-byte Schema Registry wire format: what byte 0 is, what bytes 1–4 are, and which field the consumer uses to fetch the schema.
+2. State what BACKWARD compatibility allows a new schema to do and what it forbids; give one example of each.
+3. Explain why `BACKWARD_TRANSITIVE` is safer than `BACKWARD` for topics where consumers replay from offset 0.
+4. Name three schema changes that are BACKWARD-incompatible and explain why each breaks old readers.
+5. Write the `curl` command to check if a proposed schema is compatible with the latest registered version for `orders-value`.
+6. Explain the difference between `TopicNameStrategy` and `RecordNameStrategy`; state when you'd choose each.
+7. State the tradeoffs between Avro, Protobuf, and JSON Schema for a Kafka-native pipeline with Java producers and Python consumers.
+8. Explain what a tombstone (null-value record) means in a compacted topic and state what schema ID it carries in the wire format.
+
+➡ Module 08 — Exactly-once semantics: idempotence, transactions, and read-process-write atomicity.

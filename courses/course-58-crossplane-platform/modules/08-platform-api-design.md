@@ -165,3 +165,54 @@ metadata:
 ```
 
 Encode the contract in annotations so `kubectl describe` surfaces it to developers who look at the XRD directly.
+
+## Debugging Platform API Design
+
+Platform API issues are often lifecycle or migration problems — schema incompatibilities, stale XR revisions, or EnvironmentConfig misconfigurations.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| New version of XRD not being used by existing XRs | Compositions still reference the old version; `referenceable` not updated | Update `referenceable: true` on the new version, `referenceable: false` on the old, and create a Composition targeting the new version |
+| Breaking schema change breaks existing claims immediately | A required field was added without a default; existing XRs lack the field | Add a `default` to the new field or make it optional in the `required` list so existing XRs remain valid |
+| Orphan + re-import fails to adopt existing resource | `crossplane.io/external-name` annotation doesn't match the exact external resource identifier | Use the cloud console or provider API to get the exact external identifier (e.g., ARN, resource ID) and set it precisely |
+| EnvironmentConfig values not patched into Composition | `fromFieldPath` key name doesn't match what's in the EnvironmentConfig, or the EnvironmentConfig is for a different label selector | Run `kubectl get environmentconfig <name> -o yaml` to verify keys; check Composition's `environment.environmentConfigs` selector |
+| Blue-green revision rollout causes resource churn | `compositionUpdatePolicy: Automatic` rolled the update to all XRs simultaneously | Set `compositionUpdatePolicy: Manual` before updating the Composition; use `spec.compositionRevisionRef` to test on individual XRs first |
+| XRD annotation runbook not visible to developers | Annotations set on the XRD are not propagated to the Claim CRD | Developers must run `kubectl describe xrd <name>` directly — document this in the platform onboarding guide |
+| Developer cannot find connection Secret | `writeConnectionSecretToRef` not set in the claim, and auto-generated name is not obvious | Instruct developers to always set `writeConnectionSecretToRef.name` in their claim; document the convention in the platform wiki |
+
+### Diagnose each
+
+```bash
+# See all XRD versions and which is referenceable
+kubectl get xrd <name> -o jsonpath='{.spec.versions[*].name}'
+kubectl get xrd <name> -o jsonpath='{.spec.versions[*].referenceable}'
+
+# Check which composition revision an XR is using
+kubectl get xr <name> -o jsonpath='{.spec.compositionRevisionRef.name}'
+
+# Roll back a single XR to a previous composition revision
+kubectl patch xr <name> --type merge \
+  -p '{"spec":{"compositionRevisionRef":{"name":"<previous-revision>"}}}'
+
+# Verify EnvironmentConfig keys
+kubectl get environmentconfig <name> -o yaml
+
+# See platform XRD annotations
+kubectl describe xrd <name> | grep -A 10 "Annotations"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the IDP flywheel in one sentence — what is Crossplane's role, and what sustains the cycle?
+2. Explain what a "golden path" is and name three characteristics of a well-designed one.
+3. Describe the difference between breaking and non-breaking XRD schema changes — give one example of each.
+4. Explain the six-step process for adding a new XRD version without breaking existing claims.
+5. Describe the "orphan + re-import" migration pattern — when would you use it and what does `crossplane.io/external-name` do in that context?
+6. Explain how `EnvironmentConfig` lets you inject cluster-level defaults without hardcoding them in every Composition.
+7. Describe the four elements of a "platform contract" and where you encode them so developers can discover them.
+8. Explain the "T-shirt sizes" pattern — how does it decouple developers from cloud-provider-specific details?
+9. Describe `compositionUpdatePolicy: Manual` and how you use it to do a safe blue-green revision rollout.
+
+➡ Next: Module 1 of the challenges — provision a namespaced app stack using Crossplane

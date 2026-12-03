@@ -313,3 +313,51 @@ The Collector exposes its own metrics at `localhost:8888/metrics` (Prometheus fo
 | `otelcol_process_memory_rss` | Collector's own memory usage |
 
 Alert on `send_failed_spans > 0` sustained for > 1 minute.
+
+---
+
+## Debugging OTel Collector
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Collector OOMing under spike load | No `memory_limiter` processor; queue size too large | Add `memory_limiter` as the first processor in every pipeline; set `limit_mib` to 80% of the pod's memory limit |
+| Spans reaching Collector but not backend | Exporter misconfigured or backend unreachable; pipeline not wired | Check `otelcol_exporter_send_failed_spans` metric; verify the exporter is in `service.pipelines.traces.exporters`; use `debugexporter` to confirm receipt |
+| Collector silently dropping spans | `sending_queue` full; backend consistently failing; no retry configured | Add `retry_on_failure` and `sending_queue` to the exporter config; monitor `otelcol_processor_queued_retry_num_items_in_queue` |
+| `k8sattributes` not enriching with pod name | ServiceAccount missing RBAC for pods; `pod_association` misconfigured | Add `get,list,watch` on pods to the Collector's ClusterRole; verify the pod sends its IP in the resource attributes |
+| Collector config rejected on startup | YAML syntax error or invalid processor/exporter name | Run `otelcol validate --config config.yaml` before deploying; check Collector pod events for config parse errors |
+| Health check spans cluttering trace backend | `filter` processor not configured; `/healthz` endpoint instrumented | Add a `filter` processor with `traces.span: ['attributes["http.target"] == "/healthz"']`; place it before `batch` in the pipeline |
+| All export failing during backend maintenance | No queue or retry; Collector drops data immediately on failure | Configure `sending_queue.enabled: true` with a large `queue_size`; set `max_elapsed_time` on `retry_on_failure` to cover the maintenance window |
+
+### Diagnose each
+
+```bash
+# Collector self-metrics — check export success/failure
+curl http://otel-collector:8888/metrics | grep -E "otelcol_exporter|otelcol_processor"
+
+# Specifically monitor export failures
+curl http://otel-collector:8888/metrics | grep "send_failed"
+
+# Check queue depth (back-pressure indicator)
+curl http://otel-collector:8888/metrics | grep "queued_retry_num_items"
+
+# Validate Collector config without deploying
+docker run --rm -v $(pwd)/config.yaml:/config.yaml \
+  otel/opentelemetry-collector-contrib:0.102.0 validate --config /config.yaml
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State what a Collector pipeline is; explain why a component defined in `receivers:` but not referenced in `service.pipelines` does nothing.
+2. Name the two processors that must appear in every production pipeline and state which must be first vs. last.
+3. Explain the difference between the agent (DaemonSet) and gateway (Deployment) deployment patterns; state what capability tail sampling requires.
+4. State what the `k8sattributes` processor does and what RBAC permissions it requires to function.
+5. Explain what `retry_on_failure` and `sending_queue` on an exporter provide and why they matter during backend maintenance windows.
+6. Name the Collector's self-monitoring metrics endpoint and state which exported metric you would alert on for sustained export failures.
+7. Explain what the OTTL `transform` processor enables with a use case that simpler processors like `attributes` cannot handle.
+8. State why a tail-sampling Collector must run as a StatefulSet (or use the target allocator) rather than a simple Deployment.
+
+➡ Module 06 — Auto-instrumentation: Java agent, Node.js, Python, and OTel Operator injection.

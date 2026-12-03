@@ -163,3 +163,47 @@ Before a Razorpay/PhonePe interview:
 - [ ] Understand PCI-DSS and RBI data localization requirements
 - [ ] Know how payment retries differ from API retries (idempotency keys are mandatory)
 - [ ] Be ready to discuss festival traffic scaling with specific numbers
+
+## Debugging Company-Specific Preparation
+
+Company-specific prep fails when candidates know the technology but not the operational challenges — interviewers notice immediately when you've read the docs but haven't thought about the failure modes.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Grafana Labs answer focuses on Grafana dashboards instead of Loki/Mimir/Tempo | Confused Grafana (the visualization tool) with Grafana Cloud (the managed observability platform) | Study the write path for each of the three LGTM components; understand what goes wrong at scale (ingester memory, ring consistency, TraceQL OOMs) |
+| Uber answer is generic distributed systems theory | No knowledge of M3DB, uSPF, DOSA, or Cadence — Uber-specific infrastructure | Read the Uber Engineering blog; understand why Uber built custom internal tools instead of using off-the-shelf solutions |
+| Atlassian answer doesn't address multi-tenancy | Treats Jira Cloud like a single-tenant deployment | Understand noisy-neighbor isolation, per-tenant rate limiting, and what "feature cohort rollout" means at millions of tenants |
+| Razorpay/PhonePe answer lacks RBI compliance context | Generic payment system knowledge without Indian regulatory specifics | Memorize the five RBI compliance requirements; understand how they constrain architecture decisions (data localization, audit logs, incident filing) |
+| Festival traffic scaling answer is vague | No specific numbers, no mention of pre-scaling timeline or degradation playbook | Give the 6-step festival preparation playbook with specific timelines (load test 4 weeks before, pre-scale 24h before) |
+| Cannot name a recent incident from the target company | Didn't read the status page history before the interview | Read the last 3 public incidents on status.atlassian.com or equivalent; understand what failed and what the resolution was |
+| Questions asked to the interviewer are generic | Prepared generic SRE questions rather than company-specific operational questions | Use the high-signal questions in Module 7 as a template; tailor them to what you've learned about the company's specific challenges |
+
+### Diagnose each
+
+```bash
+# Review Atlassian public incident history
+curl -s https://status.atlassian.com/history.json | \
+  jq '.incidents[:3] | .[] | {name: .name, impact: .impact, resolved_at: .resolved_at}'
+
+# Check Uber Engineering blog for recent SRE/reliability posts
+curl -s "https://www.uber.com/en-IN/blog/engineering/" | \
+  grep -o '"title":"[^"]*"' | head -20
+
+# Verify target company salary bands before negotiation
+# Reference: levels.fyi for Grafana Labs, Uber, Atlassian SRE roles
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the Loki write path in four hops (Distributor → Ingester → Compactor → Object Storage) and name the two key operational failure modes an SRE at Grafana Labs must manage.
+2. Explain what M3DB is, why Uber built it instead of using Prometheus remote write, and what "shared-nothing architecture" means for SRE operations.
+3. Describe the "feature cohort rollout" at Atlassian — what percentage starts the rollout, how long does each cohort wait, and who makes the promote/rollback call?
+4. State the five RBI compliance requirements for Indian payment gateways and explain how each one affects architecture decisions.
+5. Walk through the Diwali pre-scaling playbook: state the six steps in order with their timing relative to the event date.
+6. Explain Atlassian's "noisy neighbor" problem in multi-tenancy and the two mechanisms used to protect unaffected tenants.
+7. Describe Uber's "region-first" data model — what happens to in-flight trips when a region goes down?
+8. Name and explain Uber's three key internal infrastructure components (M3DB, uSPF, DOSA) and state what production failure mode each one presents for an SRE.
+
+➡ Continue to the SRE Interview challenge set — practice incident simulation and postmortem writing under time pressure

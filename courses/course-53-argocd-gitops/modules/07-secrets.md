@@ -189,3 +189,50 @@ spec:
 ```
 
 The GitOps loop for secrets is complete: every Secret in the cluster has a corresponding object in Git (ExternalSecret or SealedSecret) that describes how to obtain it. A fresh cluster rebuild re-creates all Secrets from Git + the external store.
+
+## Debugging Secrets with ArgoCD
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Sealed Secrets controller cannot decrypt a SealedSecret | SealedSecret was sealed with a key from a different cluster or the key was rotated and old key deleted | Re-seal with the current cluster's public key; ensure old keys are retained during rotation |
+| `kubeseal` fails with "certificate is not yet valid" | Clock skew between workstation and the Sealed Secrets controller | Sync system clock; pass `--cert` explicitly using `kubeseal --fetch-cert` output |
+| ExternalSecret shows `SecretSyncedError` | ESO cannot authenticate to the external store (wrong IRSA role, Vault token expired, wrong region) | Check ESO controller logs and the `ExternalSecret.status.conditions` field |
+| Secret is not updating after rotation in AWS Secrets Manager | `refreshInterval` is too long (default `0` = never refresh) | Set a non-zero `refreshInterval` on the ExternalSecret (e.g., `1h`) |
+| AVP sync fails with "could not find secret at path" | Vault path in the manifest placeholder doesn't match the actual Vault secret path | Check the placeholder syntax and that the Vault path exists and the service account has `read` capability |
+| A fresh cluster doesn't have the Secrets after a rebuild | Secrets were created with `kubectl create secret` without a corresponding SealedSecret or ExternalSecret in Git | Migrate all Secrets to SealedSecret or ExternalSecret and commit to Git |
+| Pod fails to start with "secret not found" after ArgoCD sync | ESO or Sealed Secrets controller synced the Application but the controller reconcile hasn't run yet | Wait for the controller to reconcile; add a PostSync hook that verifies the Secret exists |
+
+### Diagnose each
+
+```bash
+# Check ESO sync status for a specific ExternalSecret
+kubectl get externalsecret app-creds -n app \
+  -o jsonpath='{.status.conditions}' | jq .
+
+# Check ESO controller logs for auth errors
+kubectl logs -n external-secrets deployment/external-secrets \
+  | grep -E "error|Error|failed" | tail -20
+
+# Verify Sealed Secrets controller has the decryption key
+kubectl get secret -n sealed-secrets \
+  -l sealedsecrets.bitnami.com/sealed-secrets-key
+
+# Check AVP sidecar logs on the Repo Server
+kubectl logs -n argocd deployment/argocd-repo-server -c argocd-vault-plugin \
+  | grep -E "error|fetching|path" | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain why storing a plaintext Kubernetes Secret in a private Git repo is still a security risk.
+2. Describe how Sealed Secrets encryption works end-to-end: from `kubeseal` on the developer's laptop to the decrypted Secret in the cluster.
+3. Explain what happens to existing SealedSecrets when the Sealed Secrets controller rotates its key pair.
+4. Describe how ESO's `refreshInterval` enables automatic secret rotation and contrast this with the Sealed Secrets approach.
+5. Explain the security boundary difference between ESO and AVP: which component touches plaintext secret values and when.
+6. Given that AVP runs inside the ArgoCD Repo Server, explain the blast-radius if the Repo Server Pod is compromised.
+7. Explain why `kubectl create secret` without a corresponding object in Git breaks the GitOps loop and what specifically fails on a fresh cluster rebuild.
+8. For each of the three approaches (Sealed Secrets, ESO, AVP), name the scenario where it is the best choice and explain why.
+
+➡ Next: Module 8 — Fleet Management at Scale

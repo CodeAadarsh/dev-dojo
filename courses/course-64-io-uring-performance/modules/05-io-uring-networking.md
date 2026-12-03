@@ -330,3 +330,53 @@ Close          close() syscall        close SQE (part of link chain)
 Syscalls/req   ~4 (wait,acc,recv,snd) ~1 (io_uring_enter for submit+wait)
 Syscalls/req   with SQPOLL: 0
 ```
+
+---
+
+## Debugging io_uring Networking
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `IORING_OP_ACCEPT` CQE returns `-EAGAIN` | listen socket is set `O_NONBLOCK` and no connection arrived yet | Remove `O_NONBLOCK` on the listen socket; io_uring handles async blocking internally |
+| Multishot accept terminates unexpectedly | `listen_fd` was closed, or a CQE arrived without `IORING_CQE_F_MORE` | Check `cqe->flags & IORING_CQE_F_MORE`; re-submit the accept SQE whenever the flag is not set |
+| `recv` CQE returns `res=0` | Peer closed the connection (EOF) | Handle `res==0` as a closed connection; submit `IORING_OP_CLOSE` for the fd |
+| Zero-copy send: buffer corruption after first CQE | Buffer was reused after the first CQE but before the notification CQE | Never reuse a SEND_ZC buffer until the notification CQE (`IORING_CQE_F_NOTIF`) arrives |
+| Linked send+close chain: close fires before data fully sent | Short write: `send` returned fewer bytes than requested; close fires immediately | Check `cqe->res < response_len`; re-submit send with remaining bytes before the close SQE |
+| Memory leak: `request` structs never freed | REQ_SEND CQE received but `free(req)` is in a branch not taken on error paths | Ensure every code path that receives a CQE for a request struct calls `free(req)` |
+| High connection count causes `ENOMEM` | Per-connection heap allocation for large buffers; heap fragmentation under load | Use a pool allocator for `request` structs; use provided buffers to avoid per-connection allocation |
+
+### Diagnose each
+
+```bash
+# Monitor accept rate via BPF
+bpftrace -e 'tracepoint:syscalls:sys_enter_accept4 { @[comm] = count(); }'
+
+# Monitor io_uring socket ops (13=accept, 26=recv, 27=send)
+bpftrace -e '
+  tracepoint:io_uring:io_uring_submit_sqe /args->op == 13 || args->op == 26 || args->op == 27/ {
+    printf("op=%d\n", args->op);
+  }'
+
+# Check for fd leaks (connections not closed)
+ls -1 /proc/<pid>/fd | wc -l  # should stay bounded under steady load
+
+# Verify multishot accept is re-armed only on termination
+strace -e io_uring_enter -c -p <pid> sleep 5
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the difference between single-shot and multishot `IORING_OP_ACCEPT` — what must userspace do after each completion in each mode?
+2. What does `cqe->res == 0` mean for a `IORING_OP_RECV` completion, and how should your connection state machine handle it?
+3. Walk through the two-CQE protocol for `IORING_OP_SEND_ZC` — what does each CQE signal, and what must you NOT do between them?
+4. Describe the `IOSQE_IO_LINK` chain you would use to send a response and then close the connection — what SQEs, in what order, with what flags?
+5. At what payload size does zero-copy send become beneficial, and why is it counterproductive for small sends?
+6. Explain the state machine for a single connection in an io_uring HTTP server — name each state and the SQE that drives each transition.
+7. How does `SO_REUSEPORT` enable multi-core scaling in an io_uring server without shared state between threads?
+8. How many syscalls per request does an io_uring HTTP server make compared to an epoll HTTP server, and what changes with SQPOLL?
+
+➡ Next: Module 06 — io_uring vs epoll Benchmarking: Methodology and SQPOLL

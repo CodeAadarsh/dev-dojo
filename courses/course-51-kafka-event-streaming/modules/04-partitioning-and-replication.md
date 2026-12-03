@@ -147,3 +147,57 @@ spec:
 - Log compaction keeps last-value-per-key. Use it for changelog/state topics. Tombstones (null values) delete keys after `delete.retention.ms`.
 - Followers actively fetch from the leader. The high watermark is the commit boundary — consumers see only committed records.
 - Tiered storage moves cold segments to object storage. Use for long retention without scaling broker disk.
+
+---
+
+## Debugging Partitioning and Replication
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| All partition leaders on one broker | Preferred replica election not running; `auto.leader.rebalance.enable=false` or was recently disabled | Run `kafka-leader-election.sh --election-type PREFERRED --all-topic-partitions` |
+| Log compaction not making progress | Topic's dirty ratio below `log.min.cleanable.dirty.ratio`; log cleaner disabled or thread count too low | Lower `log.min.cleanable.dirty.ratio` to 0.1; increase `log.cleaner.threads` on the broker |
+| Tombstone records visible far longer than expected | Consumer replaying topic before `delete.retention.ms` elapsed; `delete.retention.ms` set too high | Tune `log.delete.retention.ms` per topic; alert consumers to handle tombstones before purge window |
+| Consumers reading stale data (HWM not advancing) | An ISR follower is lagging and preventing HWM advancement on the leader | Check which replica is lagging via `--describe --under-replicated-partitions`; fix disk I/O or network issue on that broker |
+| Tiered storage fetch latency spike | Consumer reading cold offsets not in local disk; first fetch requires remote tier (S3) | Expected on first remote fetch (cache miss); warm up with a prefetch pattern or accept cold read latency for archival access |
+| Preferred replica not restored after broker recovery | `auto.leader.rebalance.enable=false` or rebalance schedule not yet triggered | Trigger manually: `kafka-leader-election.sh --election-type PREFERRED --all-topic-partitions` |
+| Partition offline despite other brokers running | ISR is empty and `unclean.leader.election.enable=false` refusing to elect an out-of-sync replica | Bring back the last known ISR member; if data loss is acceptable, temporarily set `unclean.leader.election.enable=true` |
+
+### Diagnose each
+
+```bash
+# Check for partition leadership imbalance
+kafka-topics.sh --bootstrap-server :9092 --describe --topics-with-overrides | \
+  grep -v "Leader == Preferred"
+
+# Trigger preferred replica election for all partitions
+kafka-leader-election.sh \
+  --bootstrap-server :9092 \
+  --election-type PREFERRED \
+  --all-topic-partitions
+
+# Inspect log compaction state for a topic
+kafka-log-dirs.sh \
+  --bootstrap-server :9092 \
+  --topic-list events \
+  --describe | grep -E "size|offsetLag"
+
+# Check under-replicated partitions
+kafka-topics.sh --bootstrap-server :9092 \
+  --describe --under-replicated-partitions
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain preferred replica election: what it means, when it happens automatically, and how to trigger it manually.
+2. Describe what log compaction retains and what it removes from a partition log; explain when a tombstone is finally purged.
+3. Define high watermark. Explain why consumers cannot read beyond it even when the leader has newer records.
+4. State the difference between `cleanup.policy=delete` and `cleanup.policy=compact`, and explain when combining both is useful.
+5. Explain how Kafka follower replication works at the protocol level: who initiates the fetch, what the leader returns, and what `highWatermark` advances on.
+6. State what tiered storage does to sealed segments and name the trade-off vs. keeping everything on local broker disk.
+7. Explain what happens to partition availability when ISR is empty and `unclean.leader.election.enable=false` is set.
+
+➡ Module 05 — Kafka Streams: KStream, KTable, state stores, and interactive queries.

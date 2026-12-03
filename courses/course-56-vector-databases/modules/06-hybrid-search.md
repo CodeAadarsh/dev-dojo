@@ -195,3 +195,62 @@ results = client.query_points(
 4. If your domain is conversational / paraphrase-rich: increase dense weight.
 5. Add a cross-encoder re-ranker and measure MRR@5 improvement — usually +5–15 points on hard queries.
 6. Monitor latency: stage-1 retrieval + stage-2 reranking. The reranker is the bottleneck on CPU.
+
+
+## Debugging Hybrid Search
+
+Hybrid search adds a sparse index and a fusion layer on top of dense search—each layer introduces its own failure modes that can silently degrade retrieval quality.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| Hybrid scores lower than dense-only on NDCG@10 | Sparse and dense scores on incompatible scales; linear interpolation breaks | Switch from linear combination to RRF (rank-reciprocal fusion) |
+| BM25 scores very high for rare terms that are not relevant | IDF weighting not calibrated to corpus | Rebuild BM25 index after corpus stabilises; consider BM25+ variant |
+| Sparse vector index not built in Qdrant | SPLADE model output not being stored as sparse vectors | Confirm collection has `sparse_vectors` config; pass `SparseVector` on upsert |
+| Cross-encoder re-ranker dramatically increases latency | Running re-ranker on GPU with large batch | Limit stage-1 to top-50; re-rank top-50 to top-5; cache re-rank on repeated queries |
+| Hybrid search slower than dense-only by 3× | Sparse and dense retrieval running serially | Use Qdrant's prefetch API or parallel async calls |
+| RRF fusion gives equal weight to both channels | That is by design; tune `k` parameter in RRF | Increase `k` to reduce weight of top-ranked dense results when sparse should dominate |
+| Re-ranker cross-encoder returns poor results | Model not trained on your domain | Fine-tune a cross-encoder on your domain QA pairs |
+| `alpha` parameter has no visible effect on results | Linear interpolation requires score normalisation first | Min-max normalise both score distributions before interpolating |
+
+### Diagnose each
+
+```bash
+# Compare sparse-only, dense-only, hybrid with NDCG@10
+python3 -I -c "
+import numpy as np
+from sklearn.metrics import ndcg_score
+
+def evaluate_pipeline(retriever, queries, golden):
+    scores = []
+    for q, relevant_ids in zip(queries, golden):
+        results = retriever.search(q, k=10)
+        y_true = [1 if r.id in relevant_ids else 0 for r in results]
+        y_score = list(range(10, 0, -1))  # rank-based
+        scores.append(ndcg_score([y_true], [y_score]))
+    return np.mean(scores)
+
+# Run for each retriever variant and compare
+print('Sparse NDCG@10:', evaluate_pipeline(sparse_retriever, queries, golden))
+print('Dense NDCG@10:', evaluate_pipeline(dense_retriever, queries, golden))
+print('Hybrid NDCG@10:', evaluate_pipeline(hybrid_retriever, queries, golden))
+"
+
+# Inspect Qdrant sparse vector storage
+curl -X POST http://localhost:6333/collections/my_coll/points   -H 'Content-Type: application/json'   -d '{"ids": [1], "with_vector": ["sparse_text"]}' | jq .
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What is RRF (Reciprocal Rank Fusion) and why is it preferred over linear score interpolation for hybrid search?
+2. BM25 returns high scores for rare tokens. What component of BM25 produces this behaviour, and is it always desirable?
+3. In Qdrant's prefetch API, what is the role of the `using` parameter, and how does it specify which vector index to query?
+4. SPLADE produces sparse vectors. What distinguishes them from BM25 sparse vectors in terms of vocabulary coverage?
+5. A cross-encoder re-ranker improves MRR@5 by 12 points but adds 800ms latency. What architectural changes bring this under 200ms?
+6. When is a dense-only retriever better than a hybrid retriever, and when is a hybrid retriever better?
+7. What does NDCG@10 measure and why is it preferred over recall@10 for ranking evaluation?
+8. Explain the alpha parameter in linear hybrid fusion and its valid range.
+9. After tuning, your sparse-only NDCG@10 is 0.72, dense-only is 0.78, and hybrid is 0.75. What does this suggest about your hybrid implementation?
+
+➡ Next: Module 7 — Vector DBs on Kubernetes (`07-vector-dbs-on-k8s.md`)

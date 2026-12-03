@@ -308,3 +308,20 @@ volumes:
 - Templates use Go templating with the `secret` function; KV v2 paths require `.Data.data.<key>`.
 - Response wrapping prevents plaintext secrets from landing in `/vault/secrets/` — the app holds the wrapping token.
 - Always set resource limits on the vault-agent sidecar; a noisy Vault cluster can make the sidecar CPU-hungry.
+
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. The Vault Agent Injector uses a MutatingAdmissionWebhook. At what point in the pod lifecycle does injection occur?
+2. What annotation enables sidecar mode (continuous renewal) versus init-only mode?
+3. A pod has the inject annotation but the init container is not added. Name two cluster-level misconfigurations that cause this.
+4. KV v2 paths in templates require `.Data.data.<key>` while KV v1 uses `.Data.<key>`. Why?
+5. Response wrapping is configured for the injector. The app receives a file containing a wrapping token. What must the app do with it?
+6. The vault-agent sidecar is consuming 500m CPU. What is likely causing this and how do you reduce it?
+7. What does `vault.hashicorp.com/agent-revoke-on-shutdown: "true"` do, and what is the grace period for?
+8. How do you verify the injector webhook is registered and targeting the correct namespace selector?
+9. A multi-container pod has two apps needing different secrets. How do you use agent templates to write each secret to a separate file?
+
+➡ Next: Module 8 — High Availability (`08-high-availability.md`)

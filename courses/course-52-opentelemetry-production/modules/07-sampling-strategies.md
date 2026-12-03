@@ -209,3 +209,49 @@ A common production split:
 - This keeps SDK overhead low (SDK still creates spans but Collector drops most)
 
 Actually, the SDK overhead is in span creation, not export — if the SDK creates spans, it uses memory and CPU regardless of whether they're exported. For very high-throughput services, use `TraceIdRatioBased(0.1)` at the SDK so spans aren't even created for 90% of traces.
+
+---
+
+## Debugging Sampling
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Error traces not appearing in backend despite errors occurring | Head-based sampling dropped the trace before the error was known | Switch to tail sampling at the Collector with a `status_code: ERROR` policy; keep `AlwaysOn` or high SDK rate for error-prone services |
+| Partial traces (service A spans present, service B spans missing) | Services using independent random samplers instead of `ParentBased` | Configure all services with `ParentBased(TraceIdRatioBased(r))` so they respect the root span's sampling decision |
+| Tail sampler missing spans from some services | Multiple Collector replicas; spans for the same trace routed to different replicas | Add a `loadbalancing` exporter in the agent layer to route by TraceId; or use the Target Allocator with consistent hashing |
+| Health check spans cluttering the trace backend | No filter policy in tail sampler; SDK sampling `AlwaysOn` | Add a `string_attribute` policy with `invert_match: true` on `http.target` values `/healthz,/readyz` |
+| Sampling rate change requires a full redeployment | Using `TraceIdRatioBased` hardcoded in SDK config | Switch to Jaeger remote sampling; changing the rate via API does not require pod restarts |
+| `decision_wait` causing high tail sampler memory usage | `decision_wait` too long (>30s); `num_traces` too small for the traffic rate | Tune `decision_wait` to your p99 trace duration + buffer; size `num_traces` ≥ (expected RPS × decision_wait) |
+
+### Diagnose each
+
+```bash
+# Check tail sampling decision metrics in the Collector
+curl http://otel-collector:8888/metrics | grep tail_sampling
+
+# Verify which traces are being kept vs. dropped
+# Add a fileexporter before tail_sampling (agent layer) and after (gateway layer)
+# Compare trace counts
+
+# Inspect loadbalancing exporter routing
+kubectl logs -n otel deploy/otel-agent | grep -i "loadbalancing\|routing"
+
+# Verify Jaeger remote sampling config is being served
+curl http://jaeger:14268/api/sampling?service=order-service
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the fundamental tension between head-based and tail-based sampling: what information each has at decision time and what that means for error trace retention.
+2. State why `TraceIdRatioBased` is deterministic and explain why that property is required for multi-service distributed tracing.
+3. Explain in plain language what `ParentBased(TraceIdRatioBased(0.01))` does for a root span vs. a child span receiving that root's context.
+4. Describe the span colocation requirement for tail sampling; state two solutions for a multi-replica gateway Collector deployment.
+5. Name three tail sampling policy types from the OTel Collector `tail_sampling` processor and state what each matches on.
+6. Explain what Jaeger remote sampling enables that SDK sampling does not; describe the production incident scenario where this matters.
+7. State the trade-off of using `AlwaysOn` at the SDK with all sampling delegated to the Collector.
+
+➡ Module 08 — OTel Operator on Kubernetes: OpenTelemetryCollector CR, Target Allocator, and Prometheus CRD bridge.

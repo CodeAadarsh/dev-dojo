@@ -159,3 +159,54 @@ The key insight: OTel *generates and exports* telemetry. It does not *store or v
 | Collector | The standalone proxy/agent that receives, processes, and exports OTel data |
 | OTLP | OpenTelemetry Protocol — the wire format for OTel data |
 | Instrumentation Library | A package that adds OTel spans to a framework (e.g., `opentelemetry-instrumentation-django`) |
+
+---
+
+## Debugging OpenTelemetry Setup
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Application runs but no spans appear in backend | SDK not initialized; API called but no SDK registered | Confirm `otel.SetTracerProvider(tp)` is called at startup before any tracer is used; check that `OTEL_EXPORTER_OTLP_ENDPOINT` is set |
+| OTLP export fails silently | Wrong endpoint, TLS mismatch, or port mismatch (gRPC vs HTTP) | Test with `debugexporter` or `fileexporter` first; use `grpc: 4317` vs `http: 4318` correctly; check Collector logs for connection errors |
+| `service.name` not appearing in backend traces | Resource not configured on the TracerProvider | Set `semconv.ServiceNameKey.String("my-service")` in the resource; or set `OTEL_SERVICE_NAME` env var |
+| All spans show as no-op (zero overhead, no data) | SDK library not in classpath / not imported | Verify the SDK package is listed in dependencies and imported in the entry point; not just the API |
+| Spans missing semantic convention attributes | Instrumentation library version mismatch with semconv spec version | Pin instrumentation library versions; check the semconv stability status for the attributes you need |
+| Telemetry reaches Collector but not backend | Pipeline not wired in `service.pipelines` | Check that the exporter is referenced in the correct pipeline (`traces`, `metrics`, `logs`) under `service.pipelines` |
+
+### Diagnose each
+
+```bash
+# Confirm OTLP export is reaching the Collector
+# In Collector config: add debugexporter temporarily
+# exporters:
+#   debug:
+#     verbosity: detailed
+# service.pipelines.traces.exporters: [debug, otlp]
+
+# Check Collector is receiving spans
+kubectl logs -n otel deploy/otel-collector | grep -E "spans|export|error"
+
+# Verify SDK initialization (Java example via JMX or env)
+kubectl exec <pod> -- env | grep -E "OTEL|JAVA_TOOL"
+
+# Test OTLP endpoint connectivity from app pod
+kubectl exec <pod> -- \
+  curl -s -o /dev/null -w "%{http_code}" \
+  http://otel-collector:4318/v1/traces
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the difference between the OTel API and OTel SDK; explain what happens when application code calls the API without an SDK registered.
+2. Name the three OTel signals, state what question each answers, and give one concrete example of each.
+3. Describe the OTLP wire protocol: format, default ports for gRPC and HTTP, and what it is used for.
+4. Explain why semantic conventions matter for dashboard portability across teams and backends.
+5. State what `service.name` is in OTel terms and why it is the most critical resource attribute to configure correctly.
+6. Explain what a Resource is in OTel and state how it differs from span Attributes.
+7. Describe the OTel pipeline at a high level: where signals are generated, where they are collected, and where they are stored.
+
+➡ Module 02 — Traces and span propagation: SpanContext, W3C headers, and sampling decisions.

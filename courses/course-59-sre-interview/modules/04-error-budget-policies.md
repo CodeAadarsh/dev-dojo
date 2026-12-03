@@ -220,3 +220,50 @@ A: I use two tiers. Burn rate >14.4 on a 1h window (budget exhausted in <50 hour
 
 **Q: What's your error budget policy when the budget is at 5%?**
 A: Full freeze. No feature deploys. The expected cost of a Sev-1 incident at 5% remaining (which would exhaust the budget and breach the SLA) far exceeds the revenue from any feature. All engineering capacity redirects to reliability. No deploy proceeds without IC approval. We track the budget daily and don't resume deploys until we're above 15%, ideally 25%.
+
+## Debugging Burn Rate Alerts
+
+Multi-window burn rate alerts fail when the recording rules are wrong, the thresholds don't match the SLO, or the double-window condition is misconfigured.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Burn rate alert fires constantly on healthy traffic | Error rate ratio recording rule includes non-error 4xx responses as errors | Rewrite the recording rule to only count `status=~"5.."` or explicitly defined error codes |
+| Alert never fires even during a known outage | The long window (1h or 6h) is too diluted by earlier healthy traffic to exceed the threshold | Verify the incident's error rate × burn_rate multiplier exceeds the alert threshold; check recording rule interval |
+| Multi-window alert has false positives during traffic spikes | Only the short window is checked; the long window confirm condition was dropped | Ensure both conditions (short AND long window) are in the alert expression joined by `and` |
+| Recording rules produce `NaN` | Zero-division: no total requests in the measurement window (service not receiving traffic) | Add `or vector(0)` to the denominator to handle zero-traffic periods gracefully |
+| Burn rate calculation doesn't match expected exhaustion time | Wrong SLO value used in the formula (using 0.001 for 99.9% but SLO is actually 99.5%) | Re-derive burn_rate = error_rate / (1 - SLO) with the correct SLO value |
+| Error budget policy freeze not enforced | Policy document exists but no tooling or gate enforces it in the deploy pipeline | Add a CI check that queries current burn rate and blocks deploy if rate exceeds the freeze threshold |
+| Ticket-tier alert goes unreviewed | Burn rate >1 on 3-day window is routed to email but nobody reads the email | Route ticket-tier alerts to a dedicated Slack channel and make weekly error budget review a standing agenda item |
+
+### Diagnose each
+
+```bash
+# Calculate current 1h burn rate (99.9% SLO) in Prometheus
+# job:request_error_rate:ratio_rate1h / 0.001
+
+# Check recording rule evaluation health
+kubectl get prometheusrule -n monitoring -o yaml | \
+  grep -A 5 "record:"
+
+# Check current alert states
+curl -s http://alertmanager:9093/api/v2/alerts | \
+  jq '.[] | select(.labels.alertname | contains("BudgetBurn")) | {name: .labels.alertname, state: .status.state}'
+
+# Calculate time to budget exhaustion from current burn rate
+# exhaustion_hours = 720 / burn_rate  (for 30-day window)
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the burn rate formula and calculate the burn rate when 2% of requests are failing for a 99.9% SLO.
+2. Calculate the time to budget exhaustion for burn rates of 1, 6, 14.4, and 72 on a 30-day window.
+3. Explain the double-window condition in multi-window burn rate alerting — what problem does the second window solve?
+4. Write the two alert tiers from the standard configuration: state the window pair, burn rate threshold, severity, and what it means operationally for each.
+5. Explain what a recording rule is and why it is required for burn rate alerting rather than computing it inline in the alert expression.
+6. Describe the four budget policy tiers (>50%, 25–50%, 10–25%, <10%) and what engineering action each tier requires.
+7. Explain the "freeze isn't punishment, it's math" principle — what is the statistical argument for freezing at <10% remaining?
+8. Describe what happens to feature velocity when the error budget is healthy (>50%) — why should SRE teams explicitly signal "deploy faster" in this state?
+
+➡ Next: Module 5 — Capacity Planning for Interviews

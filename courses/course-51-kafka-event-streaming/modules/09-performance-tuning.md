@@ -162,3 +162,53 @@ kafka.server:type=KafkaRequestHandlerPool,name=RequestHandlerAvgIdlePercent  # A
 - Producer throughput: increase `batch.size`, set `linger.ms=5-50`, use lz4 compression.
 - Consumer throughput: increase `fetch.min.bytes`, set `fetch.max.wait.ms=500`.
 - Monitor `UnderReplicatedPartitions` (should be 0) and `RequestHandlerAvgIdlePercent` (should be > 30%) as primary broker health signals.
+
+---
+
+## Debugging Kafka Performance
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Producer throughput far below disk speed | `linger.ms=0` with small batches; compression disabled | Set `linger.ms=5–50`, increase `batch.size` to 64–256 KB, enable `compression.type=lz4` |
+| Consumer lag growing under normal load | Consumer processing slower than produce rate; too few partitions | Profile per-record processing time; increase partition count; add consumers up to partition count |
+| `RequestHandlerAvgIdlePercent` below 30% | Broker request handler threads saturated | Add more brokers and rebalance partitions; reduce `num.partitions` per broker; increase `num.network.threads` and `num.io.threads` |
+| GC pause causing replication lag (ISR shrinks) | G1GC `MaxGCPauseMillis` too aggressive or heap too large | Tune `InitiatingHeapOccupancyPercent=35`; reduce heap to 4–6 GB; switch to ZGC on Kafka 3.3+ for latency-sensitive brokers |
+| Consumer read latency spike under heavy write load | Page cache thrashing: broker writing large batches evicting consumer hot segments | Tune `vm.dirty_ratio=80` and `vm.dirty_background_ratio=5`; ensure broker RAM is > 2× hot segment size; use separate disks for hot topics |
+| Disk I/O saturation at peak | Too many partitions per disk; small random writes (not sequential) | Use XFS with `noatime`; use JBOD across multiple disks; limit partitions per broker to match disk throughput |
+| `UnderReplicatedPartitions` spike during traffic increase | Followers can't keep up with leader throughput | Check `replica.fetch.max.bytes` (default 1 MB); tune `replica.fetch.min.bytes` and `replica.fetch.wait.max.ms`; add broker capacity |
+
+### Diagnose each
+
+```bash
+# Request handler thread saturation — alert threshold: < 30%
+kafka-jmx.sh --jmx-url service:jmx:rmi:///jndi/rmi://:9999/jmxrmi \
+  --object-name 'kafka.server:type=KafkaRequestHandlerPool,name=RequestHandlerAvgIdlePercent' \
+  --attributes Value
+
+# Under-replicated partitions — alert threshold: > 0 for more than 60 seconds
+kafka-jmx.sh --object-name \
+  'kafka.server:type=ReplicaManager,name=UnderReplicatedPartitions' \
+  --attributes Value
+
+# GC log inspection (G1GC output)
+grep -E "GC\(|pause" /var/log/kafka/gc.log | tail -20
+
+# Disk I/O per partition log directory
+iostat -x 1 5    # on the broker host
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain why Kafka's read path is fast for hot data: name the kernel mechanism involved and explain why a large JVM heap hurts throughput.
+2. State what `vm.swappiness=1` prevents; describe what happens to consumer read latency when page cache is swapped to disk.
+3. Explain the interaction between `batch.size` and `linger.ms`: what happens if `linger.ms=0` with `batch.size=64KB` and messages arrive at low volume?
+4. Name the consumer-side analogs of `batch.size` (producer) and `linger.ms` (producer) and state what each controls.
+5. State the two most important G1GC settings for Kafka and explain what `InitiatingHeapOccupancyPercent=35` does.
+6. Name the two JMX metrics that are your primary broker health signals, state their alertable thresholds, and explain what each measures.
+7. Explain the partition-count throughput trade-off: why more partitions increase parallelism but also increase end-to-end latency and rebalance duration.
+
+➡ Module 10 — Strimzi Kafka on Kubernetes: CRs, KafkaNodePool, and GitOps-friendly operations.

@@ -209,3 +209,57 @@ Lag is a critical operational metric. Alert when lag exceeds your SLA threshold 
 - Auto-commit is a correctness trap. Use manual `commitSync()` after confirmed processing.
 - `session.timeout.ms` detects dead consumers. `max.poll.interval.ms` detects stalled consumers.
 - Consumer lag is the primary operational health metric. Monitor it per partition.
+
+---
+
+## Debugging Consumer Groups
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Lag growing continuously | Consumer throughput below producer throughput | Add more consumers (up to partition count); optimize per-record processing; increase `max.poll.records` and parallelize within poll loop |
+| Frequent rebalances every few minutes | Consumer processing loop exceeds `max.poll.interval.ms` | Increase `max.poll.interval.ms`, reduce per-poll work, or offload slow processing to async workers with careful offset management |
+| Records reprocessed after restart | `enable.auto.commit=true` committed offset before processing completed | Switch to `enable.auto.commit=false` and use `commitSync()` after confirmed processing |
+| Consumer stuck at an old offset after restart | Offset stored in `__consumer_offsets` for a topic the consumer recreated | Check with `kafka-consumer-groups.sh --describe`; manually reset with `--reset-offsets --to-latest` if safe |
+| `CommitFailedException` | Rebalance happened while commit was in-flight; member was kicked from group | Extend `max.poll.interval.ms`; commit more frequently (not just at end of batch) |
+| `UNKNOWN_MEMBER_ID` error | Session timed out; consumer rejoined but commit used old generation | Ensure heartbeat interval is ≤ 1/3 of session timeout; upgrade to `CooperativeStickyAssignor` |
+| Group coordinator unavailable | Broker hosting `__consumer_offsets` partition down | Check `__consumer_offsets` partition leaders; if majority of `__consumer_offsets` partitions are unavailable, the whole cluster has deeper issues |
+
+### Diagnose each
+
+```bash
+# Consumer group lag per partition — primary operational health check
+kafka-consumer-groups.sh \
+  --bootstrap-server :9092 \
+  --describe \
+  --group my-group
+# CURRENT-OFFSET vs LOG-END-OFFSET difference = LAG
+
+# Reset offsets for a group (only when group is inactive)
+kafka-consumer-groups.sh \
+  --bootstrap-server :9092 \
+  --group my-group \
+  --topic events \
+  --reset-offsets --to-latest \
+  --execute
+
+# List all consumer groups and their states
+kafka-consumer-groups.sh --bootstrap-server :9092 --list
+kafka-consumer-groups.sh --bootstrap-server :9092 --describe --all-groups --state
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the Group Coordinator's role and name the internal Kafka topic it uses to persist offsets.
+2. Describe the two rounds of a cooperative rebalance and state what processing continues uninterrupted during each round.
+3. Distinguish `session.timeout.ms` from `max.poll.interval.ms`; state which the heartbeat background thread controls.
+4. Explain the auto-commit trap: in what exact failure scenario does `enable.auto.commit=true` cause record loss versus reprocessing?
+5. Write (in pseudocode) the manual commit pattern that guarantees at-least-once processing with no premature commits.
+6. Define consumer lag precisely. Name the CLI command and the two output columns that show it per partition.
+7. State what happens when a consumer group has fewer consumers than partitions; state what happens when it has more than partitions.
+8. State why `CooperativeStickyAssignor` is preferred over `StickyAssignor` and name the minimum Kafka version it requires.
+
+➡ Module 04 — Partitioning and Replication: preferred leaders, log compaction, and tiered storage.

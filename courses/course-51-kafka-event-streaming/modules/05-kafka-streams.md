@@ -198,3 +198,52 @@ The "V2" (EOS V2) uses one transaction per task instead of one per input partiti
 - Tumbling windows for period aggregations. Session windows for user activity. Add grace periods for late data.
 - Interactive Queries expose state stores as queryable services. Your app routes queries to the correct Streams instance.
 - Use `EXACTLY_ONCE_V2` for end-to-end exactly-once. It wraps read+process+commit in a Kafka transaction.
+
+---
+
+## Debugging Kafka Streams
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Application takes minutes to restart (state rebuild) | No standby replicas; full changelog replay required | Set `num.standby.replicas=1`; reduces recovery to seconds |
+| KTable stream-table join returning nulls | Input KTable has not received the join key yet when the KStream event arrives | Use a `leftJoin` if null results are acceptable; ensure the KTable topic is populated before the stream starts processing |
+| Window aggregation silently dropping late events | No grace period on the window; events arrive after window close | Add `.withGrace(Duration.ofSeconds(30))` to the window definition |
+| Interactive query returning stale data | Query routed to standby replica or state store not yet rebuilt | Use `StoreQueryParameters.includeStaleStores(false)` to enforce active-store-only reads |
+| `TaskCorruptedException` on restart | Local RocksDB state corrupted (crash during write) | Kafka Streams automatically wipes and rebuilds from changelog; ensure changelog topic has sufficient retention |
+| Exactly-once transaction aborting frequently | Producer epoch being fenced (zombie producer from previous instance) | Ensure each Streams instance has a unique `application.id` and stable persistent storage; avoid running two instances with the same application.id simultaneously |
+| RocksDB disk exhaustion on state store node | State store growing unbounded; no TTL on aggregation | Add a punctuator to expire old keys; use `Stores.persistentWindowStore` with `retentionPeriod` for windowed stores |
+
+### Diagnose each
+
+```bash
+# Check Kafka Streams application thread state and task assignments
+# (exposed via JMX or the REST endpoint if kafka-streams-query is configured)
+
+# State store checkpoint files — check last committed offset
+ls -la /tmp/kafka-streams/<application-id>/<task-id>/
+cat /tmp/kafka-streams/<application-id>/<task-id>/.checkpoint
+
+# Lag on the changelog topic (how far behind the state store is)
+kafka-consumer-groups.sh \
+  --bootstrap-server :9092 \
+  --describe \
+  --group <application-id>
+# Look for topics ending in -changelog
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Distinguish KStream from KTable: what does each assume about two records arriving with the same key?
+2. Explain how state stores achieve durability in Kafka Streams — name the two storage components and what happens on application restart.
+3. State what `num.standby.replicas=1` configures and why it matters during task reassignment after a node failure.
+4. Describe tumbling, hopping, and session windows in one sentence each; give a one-line use case for each type.
+5. Explain what a grace period on a window does; state what happens to a record that arrives after the grace period expires.
+6. Explain how Interactive Queries expose state store data and why a query must be routed to the specific Streams instance that owns the partition.
+7. State what `EXACTLY_ONCE_V2` wraps in a Kafka transaction and explain the improvement over V1 (EOS) in terms of transaction coordinator load.
+8. Name two Kafka Streams operations (DSL methods) that require an underlying state store to function.
+
+➡ Module 06 — Kafka Connect: connectors, converters, SMTs, and exactly-once delivery.

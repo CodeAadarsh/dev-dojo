@@ -89,3 +89,48 @@ If a crash occurs between steps 2 and 3, the WAL contains the full record of wha
 - The page cache is your friend for reads, but `fsync()` is required for durability — batching fsyncs is a primary throughput lever.
 - O_DIRECT trades OS simplicity for control; most OLTP databases benefit from managing their own buffer pools.
 - WAL is the foundation of crash recovery. Understand redo vs undo before touching InnoDB tuning or Postgres recovery config.
+
+## Debugging Storage Hierarchy
+
+This module's failure modes span hardware configuration, OS I/O settings, and WAL durability guarantees.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Write latency spikes after stable baseline | Checkpoint flushing dirty pages synchronously in a burst | Set `checkpoint_completion_target = 0.9` to spread I/O over the interval |
+| `O_DIRECT` write fails with `EINVAL` | Write buffer not 512-byte aligned | Align all O_DIRECT buffers to 4096 bytes; use `posix_memalign` |
+| System appears fast under load but data lost on restart | `fsync` disabled or write cache unflushed | Verify `fsync = on` in Postgres; confirm storage does not lie about durable writes |
+| NVMe shows high `await` with low `%util` | I/O queue depth too low; device underutilized | Increase `iodepth` in fio; tune `io_uring` or `libaio` queue depth |
+| PostgreSQL slower than InnoDB on the same hardware for large scans | Double caching (shared_buffers + page cache) with large shared_buffers starving OS cache | Reduce `shared_buffers` to 25% of RAM; set `effective_cache_size` to 75% |
+| Random read latency 10–100× higher than fio baseline | Buffer pool cold after restart; every read is a device miss | Run a warm-up workload for 5–10 minutes before measuring |
+| `fsync` returns quickly but data lost on power failure | Storage device reporting fsync complete before stable media (SSD write cache lie) | Use battery-backed write cache or cloud block storage with guaranteed durability |
+
+### Diagnose each
+
+```bash
+# Check if fsync is completing slowly on Postgres
+strace -e trace=fsync,fdatasync -p $(pgrep -f "postgres.*checkpointer") 2>&1 | head -20
+
+# Measure page cache pressure
+cat /proc/meminfo | grep -E 'Cached|Buffers|MemAvailable'
+
+# Monitor I/O at the device level during a workload
+iostat -x 1 10 /dev/nvme0n1
+
+# Check if O_DIRECT is active for Postgres data files
+lsof -p $(pgrep postgres | head -1) 2>/dev/null | grep -E 'REG|BLK' | head -10
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the typical random read latency for NVMe SSD vs. DRAM and explain why this ratio is the primary driver of buffer pool design.
+2. Describe what the Linux page cache does and explain why databases like MySQL InnoDB bypass it with `O_DIRECT`.
+3. Explain the WAL protocol in three steps and state which ACID property each step enforces.
+4. Distinguish `fsync()` from `fdatasync()` and state when you would prefer each in a database context.
+5. Explain what a torn write is, describe the scenario that produces one, and explain how PostgreSQL's `full_page_writes` prevents corruption.
+6. Describe how PostgreSQL and InnoDB differ in their use of the undo log during crash recovery.
+7. Walk through the PostgreSQL crash recovery redo phase: what it reads, what it replays, and when it stops.
+8. Explain why allocating 80% of RAM to `shared_buffers` can hurt performance on sequential scans.
+
+➡ Next: Module 2 — B-Tree Internals: Structure, Splits, and Index Scans

@@ -342,3 +342,58 @@ vault write transit/verify/signing-key \
 - The database engine creates credentials in the actual database at request time — the application never manages passwords.
 - PKI issuance with short TTLs eliminates certificate rotation toil; cert-manager bridges Vault PKI into Kubernetes.
 - Transit makes your database, Kafka messages, or S3 objects encrypted without your app ever seeing a key.
+
+
+## Debugging Vault Secrets Engines
+
+Secrets engine failures split by engine type—KV versioning issues, database connection errors, PKI chain problems, and Transit key rotation are each diagnosed differently.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `vault kv get secret/my-app` returns `no value found` | Using KV v1 path syntax against KV v2 mount | Use `vault kv get -mount=secret my-app` or path `secret/data/my-app` |
+| KV v2 `vault kv put` overwrites without creating version | Using `vault kv put` with same keys | This is correct behaviour; use `vault kv metadata get` to list versions |
+| Database engine returns `cannot create user: permission denied` | Vault's DB user lacks `CREATEROLE` on the database | Grant `CREATEROLE` to the Vault management user |
+| Dynamic DB creds expire and application crashes | Application not renewing the lease | Use Vault Agent to manage renewal; handle `401` by re-requesting creds |
+| `vault write database/rotate-root/my-db` fails | Vault management user password already rotated externally | Re-configure with current password: `vault write database/config/my-db password=<current>` |
+| PKI issue returns `common_name not allowed by this role` | CN or SAN not in role's `allowed_domains` | Update role: `vault write pki_int/roles/<role> allowed_domains=...` |
+| Transit `encrypt` returns ciphertext but `decrypt` fails | Different key name used for encrypt and decrypt | Confirm key name matches; list keys: `vault list transit/keys` |
+| Secrets engine mounted but reads return 404 | Engine mounted at wrong path or not enabled | List mounts: `vault secrets list`; check path in policy |
+
+### Diagnose each
+
+```bash
+# List all secrets engine mounts
+vault secrets list -detailed
+
+# Check KV v2 metadata and versions
+vault kv metadata get -mount=secret my-app/config
+
+# Test database engine connection
+vault write -f database/config/my-db/rotate-root
+vault read database/creds/my-role
+
+# Check PKI role configuration
+vault read pki_int/roles/my-service
+
+# List transit keys
+vault list transit/keys
+
+# Verify a transit key's current version
+vault read transit/keys/my-key | grep -E 'latest_version|min_decryption_version'
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. What is the path difference between KV v1 and KV v2 for reading a secret at logical path `secret/my-app`?
+2. A KV v2 secret at version 3 is soft-deleted. Can you still read version 2? What command retrieves a specific version?
+3. The database engine issues dynamic credentials. What two actions does Vault perform when the lease expires?
+4. Why must you call `rotate-root` after configuring a database connection, and what risk does skipping it create?
+5. PKI roles enforce `allowed_domains`. A role has `allowed_domains=example.com` and `allow_subdomains=true`. Can it issue a cert for `api.staging.example.com`?
+6. What is the difference between Transit's `encrypt` and `rewrap` operations?
+7. `vault kv delete secret/my-app` on a KV v2 mount — what actually happens to the data?
+8. A database role has `max_ttl=24h`. An application holds credentials for 25h. What does Vault do?
+9. How does the PKI engine's `generate/intermediate` command differ from `generate/root`?
+
+➡ Next: Module 4 — PKI Certificates (`04-pki-certificates.md`)

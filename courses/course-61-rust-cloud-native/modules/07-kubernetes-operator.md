@@ -265,3 +265,51 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 | Leader election | Only one controller instance reconciles at a time |
 
 **Next:** Module 08 covers gRPC with tonic — protobuf code generation, server/client streaming, and interceptors.
+
+## Debugging Kubernetes Operators
+
+Operator failures are often silent — the resource appears healthy but state diverges from spec.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Reconciler called in a tight loop for every resource | Missing `Action::requeue` with a delay; every patch triggers re-watch | Return `Action::requeue(Duration::from_secs(300))` on success; use `observedGeneration` to skip unchanged specs |
+| CRD not found after `kubectl apply`; operator panics at startup | CRD schema mismatch or outdated CRD version applied to the cluster | Regenerate CRD from struct and re-apply; verify `k8s-openapi` version matches cluster API version |
+| Deleted resource stuck in "Terminating" state indefinitely | Finalizer not removed after cleanup completes | Ensure `cleanup` returns `Ok(Action::await_change())`; check operator logs for errors in the cleanup function |
+| Controller does not react when a child ConfigMap changes | `owns` or `watches` not registered for the child resource type | Add `.owns(Api::<ConfigMap>::all(client.clone()), Config::default())` to the Controller builder |
+| Multiple operator replicas reconciling the same resource simultaneously | Leader election not configured; more than one active leader | Configure `LeaderElector` with a `Lease` lock in `kube-system` |
+| `patch_status` returns a 404 error | Status subresource not enabled in CRD spec | Add `subresources: { status: {} }` to CRD YAML; verify `#[kube]` attribute has `status = "..."` |
+| Reconcile returns `Ok` but status never updates | Calling `patch` instead of `patch_status` for status fields | Use `api.patch_status(name, &PatchParams::apply("controller"), &Patch::Merge(payload))` |
+
+### Diagnose each
+
+```bash
+# Watch controller logs in real time
+kubectl logs -n kube-system -l app=my-controller -f | grep -E "reconcile|error|requeue"
+
+# Check CRD status and stored versions
+kubectl get crd widgets.example.io -o yaml | grep -E "version|group|status|served"
+
+# Inspect finalizers on a stuck resource
+kubectl get widget my-widget -o jsonpath='{.metadata.finalizers}'
+
+# Describe resource events for reconcile history
+kubectl describe widget my-widget | tail -30
+
+# Check leader election lease holder
+kubectl get lease widget-controller-lock -n kube-system -o yaml | grep -E "holder|time"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the four-step controller pattern: watch, reconcile, report status, requeue — and state which step runs on every change vs. on a timer.
+2. Explain what `CustomResource` derive generates and describe how you apply the resulting CRD YAML to a cluster.
+3. Describe what `owns` does on the `Controller` builder and how `ownerReferences` on child resources enable the re-trigger mechanism.
+4. Explain the finalizer lifecycle: when it is added to `metadata.finalizers`, when the cleanup function runs, and when it is removed.
+5. Describe the status subresource: why it is a separate REST endpoint, and how `observedGeneration` signals that reconciliation has completed.
+6. Explain what happens if `error_policy` returns `Action::requeue(Duration::from_secs(1))` on every error without backoff.
+7. Describe leader election in kube-rs: what lock mechanism it uses, what happens when the leader crashes, and what the failover time is.
+8. Explain why the reconcile function must be idempotent and give a real-world example of a non-idempotent reconcile operation that would cause problems.
+
+➡ Next: Module 8 — gRPC with Tonic

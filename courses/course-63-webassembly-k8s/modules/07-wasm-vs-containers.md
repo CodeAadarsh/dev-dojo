@@ -174,3 +174,51 @@ The WASM handler handles request fanout at the edge. The container services hand
 4. WASI's opt-in capability model means a WASM module has no ambient authority — it can only do what was explicitly granted.
 5. WASM is ideal for edge functions, plugin sandboxes, and high-density serverless. Containers are better for stateful, GPU-accelerated, or legacy workloads.
 6. The hybrid model — WASM for the stateless hot path, containers for the stateful tier — combines the best of both.
+
+---
+
+## Debugging WASM vs Container Performance Issues
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| WASM cold start is slower than expected (>50 ms) | JIT compilation at request time instead of AOT | Pre-compile with `wasmtime compile module.wasm -o module.cwasm`; deploy the `.cwasm` |
+| WASM instance uses 50 MB+ memory | Multiple `Engine` instances created instead of one shared | Create one `Engine` per process and one `Module` per component type; share them across `Store` instances |
+| WASM and container throughput are similar at low concurrency | At low concurrency, cold start and syscall overhead do not dominate | Benchmark at high concurrency (1000+ connections) where the WASM density advantage appears |
+| Edge function latency is high despite WASM | WASM execution is fast but the module makes outbound HTTP calls to distant origin | Cache responses at the edge; call a nearby replica via `wasi:http/outgoing-handler` |
+| Application needs GPU — WASM not suitable | No WASM GPU interface; `wasi:nn` supports inference but not training | Use a container with CUDA/ROCm; WASM cannot access GPU directly |
+| Security claim "WASM is safer than containers" overstated | Runtime CVEs exist (Wasmtime, WASMEdge); the runtime itself is the attack surface | Keep runtime version current; apply seccomp to restrict syscalls the runtime should not make |
+| WASM module exits immediately with no output | Command module's `_start` returned or called `proc_exit(0)` before doing work | Ensure the module is a reactor with `_initialize` and exported handler functions, not a command |
+
+### Diagnose each
+
+```bash
+# Measure WASM cold start with AOT
+time wasmtime --allow-precompiled module.cwasm
+
+# Measure container cold start
+time docker run --rm alpine:3.19 /bin/true
+
+# Pre-compile for AOT deployment
+wasmtime compile module.wasm -o module.cwasm
+ls -lh module.cwasm
+
+# Profile WASM execution cost
+wasmtime --fuel 10000000 --stats module.wasm
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the typical cold-start latency for a WASM module with Wasmtime AOT, with Wasmtime JIT, and for an equivalent Go container.
+2. Explain why 1,000 WASM instances can share one process's memory more efficiently than 1,000 container processes — what specifically is shared?
+3. Describe the structural difference between container isolation (namespaces + seccomp) and WASM isolation — what is the attack surface in each case?
+4. Name three workload categories where WASM is clearly superior to containers and explain why for each.
+5. Name three workload categories where containers remain the better choice and explain the specific WASM limitation for each.
+6. What is the hybrid architecture pattern — what handles the stateless hot path, and what handles the stateful tier?
+7. Explain how WASM's "no kernel calls" property reduces the blast radius of an exploit compared to a standard Linux container.
+8. How does WASM's memory density advantage work at scale — if 1,000 Wasmtime instances share the same `Module` object, what is the per-instance marginal memory cost?
+
+➡ The course challenges await — apply WASM fundamentals in the lab cluster.

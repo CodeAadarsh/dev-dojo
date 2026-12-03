@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getCourse } from '@/lib/content';
 import { getSolvedMap, challengeKey } from '@/lib/db';
 import { DifficultyBadge, Pill, ProgressBar } from '@/components/ui';
+import { MarkdownView } from '@/lib/markdown';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
   const course = getCourse(slug);
   if (!course) notFound();
 
-  const solved = getSolvedMap();
+  const solved = await getSolvedMap();
   const done = course.challenges.filter((ch) => solved[challengeKey(course.id, ch.slug)]).length;
 
   return (
@@ -37,6 +38,28 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
           ))}
         </div>
       </div>
+
+      {course.overview && (
+        <section>
+          <details open className="group">
+            <summary
+              className="flex cursor-pointer list-none items-center gap-2 text-lg font-semibold text-ink"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              <span
+                className="inline-block transition-transform duration-200 group-open:rotate-90"
+                style={{ fontSize: '0.75rem', color: 'var(--color-accent-ink)' }}
+              >
+                ▶
+              </span>
+              Syllabus &amp; Learning Path
+            </summary>
+            <div className="glass mt-4 rounded-2xl px-6 py-6 sm:px-8">
+              <MarkdownView source={course.overview} />
+            </div>
+          </details>
+        </section>
+      )}
 
       {(course.estHours || course.prereqs.length > 0) && (
         <div className="glass grid gap-6 rounded-2xl p-6 sm:grid-cols-[auto_1fr] sm:gap-10">

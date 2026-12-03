@@ -133,3 +133,51 @@ A: "We used a tiered policy. Under 50% remaining: standard velocity. 25–50%: a
 
 **Q: How do you quantify toil?**
 A: Track on-call interrupts. Flag any that are: manual, repetitive, could be automated, don't require engineering judgment. Sum the time. Report as a percentage of total on-call hours in the weekly SRE sync. If it exceeds 30%, start the automation sprint.
+
+## Debugging SLI/SLO Implementations
+
+A correctly designed SLO tracks user experience; most SLO failures stem from measuring infrastructure proxies instead of user-visible outcomes.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| SLO appears healthy but users are filing tickets about failures | SLI measures 5xx only, missing slow responses that return 200 | Add latency SLI alongside success rate; count requests that exceeded the latency budget as "bad events" |
+| Error budget is consumed faster than expected | SLO window is too short (e.g., 7 days), making normal variation look like budget burn | Switch to a 28- or 30-day rolling window; shorter windows amplify noise |
+| Alert fires constantly even during normal operation | Burn rate threshold too low for the measurement window (e.g., short-window alert with burn rate = 1) | Use multi-window alerting: a short window for fast burn and a long window for sustained burn |
+| Team ignores error budget policy during feature freeze | Policy was never committed to by engineering management, or the policy document is out of date | Get explicit sign-off from engineering manager on the policy before an incident forces the freeze discussion |
+| SLI is an infrastructure metric (CPU, disk I/O) | SLO was set by infra team using infra metrics rather than user-facing event metrics | Redefine the SLI as a ratio of good events (successful requests within latency budget) to total events |
+| Budget exhausted but no one noticed until SLA breach | No multi-window burn rate alerting; only daily digest reviews | Implement burn rate alerting in Prometheus/Grafana; alert at burn_rate > 14.4 on 1h window |
+| Toil exceeds 50% of on-call time | Manual intervention required for incidents that should be automated | Audit on-call pages for the last quarter; identify top 3 repetitive categories and write automation for each |
+
+### Diagnose each
+
+```bash
+# Calculate current burn rate from Prometheus (28-day SLO = 99.9%)
+# error_rate = ratio of bad requests over the measurement window
+# burn_rate = error_rate / 0.001
+
+# Query for 1-hour error rate ratio (requires recording rule)
+# job:request_error_rate:ratio_rate1h{job="my-service"}
+
+# Count on-call pages by category to identify toil candidates
+kubectl get events --field-selector reason=BackOff \
+  --all-namespaces --sort-by=.lastTimestamp | head -50
+
+# Review alertmanager firing history
+curl -s http://alertmanager:9093/api/v2/alerts | \
+  jq '.[] | {alertname: .labels.alertname, startTime: .startsAt}'
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Define SLI, SLO, and SLA in one sentence each — then explain the relationship between them and why the SLO is set tighter than the SLA.
+2. Give two examples of valid SLIs and two examples of invalid SLIs, explaining why the invalid ones fail.
+3. Calculate the error budget in minutes for a 99.9% SLO over a 28-day window.
+4. Explain what a burn rate of 14.4 means — how long until budget exhaustion, and what alert action should it trigger?
+5. Define "toil" in the SRE sense. Give an example of work that is toil and work that is not, and explain why the distinction matters.
+6. Name the four golden signals. For each one, state what it measures and whether you would page on it or treat it as a trend metric.
+7. Describe the Production Readiness Review checklist at a high level — name five items on it and explain why each one is a gate.
+8. Explain how the error budget converts the reliability-vs-velocity tradeoff into a data-driven decision.
+
+➡ Next: Module 2 — Incident Command Mastery

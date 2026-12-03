@@ -22,6 +22,6 @@ export async function POST(req: NextRequest) {
   }
 
   const correct = hashFlag(body.flag) === stored.toLowerCase();
-  recordAttempt(body.courseId, body.challengeId, correct);
+  await recordAttempt(body.courseId, body.challengeId, correct);
   return NextResponse.json({ correct });
 }

@@ -96,3 +96,46 @@ Write stall is a signal that your write rate exceeds compaction throughput. Tuni
 **Choose B-Tree** when: read-heavy OLTP, complex queries, existing ecosystem (Postgres, MySQL, SQLite).
 
 RocksDB is used as the storage engine for: TiKV (TiDB), MyRocks (MySQL), Pebble (CockroachDB), LevelDB derivatives, Kafka's log compaction segment format.
+
+## Debugging LSM-Tree & RocksDB
+
+Failures here are dominated by compaction backlog, bloom filter misconfiguration, and write stalls.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Write throughput drops sharply and recovers in bursts | Write stall: L0 file count hit `level0_slowdown_writes_trigger` | Increase `max_background_compactions`; tune `level0_slowdown_writes_trigger` upward |
+| Point lookup latency high for absent keys | Bloom filter disabled or bits-per-key too low | Enable bloom filter per column family; set `bits_per_key = 10` |
+| Disk usage 2–3× data size after heavy writes | STCS space amplification or compaction backlog | Switch to leveled compaction; pre-provision 2× disk for STCS workloads |
+| Read latency degrades after many small inserts | L0 file accumulation; compaction cannot keep up | Monitor `rocksdb.num-files-at-level0`; add compaction threads |
+| RocksDB process OOM during compaction | Block cache + memtable limits too large for available RAM | Set explicit `max_write_buffer_size` and `block_cache_size`; limit total memory |
+| Writes succeed but data missing after restart | WAL disabled (`wal_disabled = true`) in options | Re-enable WAL; verify `options.wal_dir` is on a durable path |
+| Compaction I/O saturates disk and starves foreground reads | Compaction running at full device bandwidth | Configure `rate_limiter` in RocksDB options to cap compaction bytes/sec |
+
+### Diagnose each
+
+```bash
+# Monitor RocksDB compaction stats from the log
+grep -E "Compaction|Write stall|num-files-at-level|WA" /var/log/rocksdb/LOG | tail -40
+
+# Monitor compaction I/O signature: wkB/s spike = compaction in progress
+iostat -x 2 30 /dev/nvme0n1 | awk '/nvme0n1/ {print strftime("%T"), "r="$7"kB/s", "w="$8"kB/s", "util="$9"%"}'
+
+# Check bloom filter hit ratio via RocksDB statistics API
+# In a RocksDB-backed system (e.g. TiKV via Prometheus):
+# rocksdb_bloom_filter_useful_total / rocksdb_bloom_filter_prefix_checked_total
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the LSM write path in order: what happens before data reaches an SSTable on disk, and what guarantees durability before the memtable is flushed.
+2. Describe the four sections of an SSTable file and explain why SSTables are immutable.
+3. Explain the key-disjoint invariant and state which LSM levels enforce it in RocksDB's leveled compaction.
+4. State the write amplification tradeoff between leveled and size-tiered compaction and name a real-world system using each.
+5. Describe how a bloom filter prevents unnecessary disk reads for point lookups on absent keys and state the false-positive rate at 10 bits per key.
+6. Explain what a write stall is in RocksDB, state what triggers the soft and hard thresholds, and describe how to resolve one operationally.
+7. Compare LSM-Tree and B-Tree read amplification for a point lookup where the key exists vs. does not exist.
+8. Name three production databases that use RocksDB as their underlying storage engine.
+
+➡ Next: Module 4 — Write-Ahead Log: Format, Checkpoint, and Crash Recovery

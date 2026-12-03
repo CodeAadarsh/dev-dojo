@@ -256,3 +256,51 @@ wasm-tools validate --features component-model my-component.wasm
 5. The Component Model eliminates manual pointer arithmetic for strings and complex types.
 6. WIT is the interface definition language; `cargo component` builds WIT-annotated Rust into components.
 7. Components can be composed with `wasm-tools compose` without host-language glue code.
+
+---
+
+## Debugging Wasmtime and WASMEdge Embedding
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `Error: failed to satisfy import` | A module import was not registered in the `Linker` before instantiation | Call `linker.func_wrap(module, name, ...)` for every unsatisfied import before `linker.instantiate` |
+| Panic: `called get_typed_func with wrong type` | The Rust type parameters in `get_typed_func::<(A,), R>` do not match the WASM export signature | Use `wasm-objdump -x module.wasm` to check the export type and correct the Rust generics |
+| `memory.read` returns garbage | WASM module writes to linear memory but the host reads from the wrong offset | Ensure the host reads from the pointer the guest returned, not a hardcoded offset |
+| `Store` dropped while `Instance` is alive (Rust lifetime error) | Store must outlive all Instances and Funcs derived from it | Keep the store in a wider scope; ensure instances are dropped before the store |
+| `cargo component build` fails: `wit-bindgen not found` | `cargo-component` toolchain not installed | Run `cargo install cargo-component` and `rustup target add wasm32-wasip1` |
+| Component validation error: magic byte `0x0d` not present | File is a core module but tools expect a component | Build with `cargo component build`, not `cargo build --target wasm32-wasip1` |
+| WASMEdge `VmBuilder::build()` returns error | Config options conflict or WASMEdge extension not installed | Start with `ConfigBuilder::new(CommonConfigOptions::default())` and add extensions one at a time |
+| `wasm-tools compose` fails: `import not satisfied` | Composed components have mismatched WIT interface names or versions | Inspect both components with `wasm-tools component wit`; verify the WIT package identifier matches exactly |
+
+### Diagnose each
+
+```bash
+# List all imports a module requires
+wasm-objdump -x add.wasm | grep -A3 "Import section"
+
+# Inspect a component's WIT interfaces
+wasm-tools component wit my-component.wasm
+
+# Validate a component (not just a core module)
+wasm-tools validate --features component-model my-component.wasm
+
+# Check wasmtime version and supported proposals
+wasmtime --version
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name Wasmtime's three main objects (Engine, Module, Store) and explain what each one owns and what sharing constraint each has across threads.
+2. Explain how `Linker::func_wrap` satisfies a WASM import and what error you get if an import is missing when `linker.instantiate` is called.
+3. Describe what `Caller<'_, T>` provides to a host function and why it is needed to read the guest's linear memory.
+4. What is `WasiCtxBuilder::preopened_dir` doing from a capability-security perspective, and what error does the guest see when it tries to open a path outside the granted directories?
+5. Explain the two magic byte sequences that distinguish a core WASM module from a Component Model component.
+6. What problem does the Component Model solve that plain core WASM modules handle poorly?
+7. Name at least five WIT types and identify which one represents a nullable value and which represents a recoverable error.
+8. What does `wasm-tools compose` do, and what must both components share for composition to succeed?
+
+➡ Next: Module 04 — WASI: The WebAssembly System Interface

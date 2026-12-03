@@ -175,3 +175,53 @@ Install via `cargo install wasm-tools` or `brew install wabt`.
 4. Memory is sized in 64 KiB pages; `memory.grow` expands it at runtime.
 5. The sandbox is structural — no syscalls means no kernel attack surface, not just a filtered one.
 6. Imports are unsatisfied capabilities; the module cannot instantiate if the host does not provide them.
+
+---
+
+## Debugging WASM Binary Issues
+
+Symptoms come from the runtime rejecting the module, trapping at runtime, or the host failing to instantiate the module correctly.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `Error: invalid magic number` or `magic bytes mismatch` | File is not a valid WASM binary (may be a WAT file, corrupted, or a native ELF) | Verify with `xxd file.wasm \| head -1`; first 4 bytes must be `00 61 73 6d` |
+| `Error: failed to parse: unexpected end of section` | Truncated `.wasm` file or wrong LEB128 length field | Reconstruct the binary; check that all sections are complete with `wasm-validate` |
+| `Error: unknown import: "env" "log"` | Module imports a host function the runtime does not provide | Add the import to the `Linker` before instantiation |
+| `RuntimeError: unreachable` at runtime | `unreachable` instruction executed, or a trap (OOB memory, integer divide-by-zero) | Use `wasm-objdump -d` to find the `unreachable`; add bounds checks in source |
+| `RuntimeError: memory access out of bounds` | Load/store address + offset exceeds linear memory size | Increase linear memory declaration or add bounds check before the access |
+| `Error: type mismatch in import` | The host provides a function with wrong type signature | Match the import signature in `(import ...)` exactly |
+| `Instance fails: unresolved import` | Module imports a function/memory but `Linker` does not provide it | List all module imports with `wasm-objdump -x`; ensure all are linked |
+
+### Diagnose each
+
+```bash
+# Check if a file is valid WASM
+wasm-validate my-module.wasm
+
+# List all imports a module requires
+wasm-objdump -x my-module.wasm | grep -A2 "Import"
+
+# Disassemble to find the trap location
+wasm-objdump -d my-module.wasm | grep -n "unreachable"
+
+# Check magic bytes
+xxd my-module.wasm | head -1
+# Should show: 00000000: 0061 736d 0100 0000 ....
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Recite the 8 magic bytes at the start of every valid `.wasm` file and explain what each group of 4 means.
+2. List at least six section types in order of their ID (0–10), and state the purpose of each.
+3. Explain how LEB128 encodes the value 300 and why WASM uses variable-length integers.
+4. Describe the linear memory model: how is it sized, what happens on out-of-bounds access, and how is it grown?
+5. Contrast WASM's sandbox with a container's isolation — specifically what does "no syscalls by default" mean for security?
+6. Explain what happens if a module's imports are not satisfied by the host at instantiation time.
+7. Walk through what `call_indirect` does and why it traps on type mismatch rather than branching to wrong code.
+8. Name two tools you would use to inspect a `.wasm` file's section headers and disassemble its code section.
+
+➡ Next: Module 02 — WAT Text Format: Writing WebAssembly by Hand

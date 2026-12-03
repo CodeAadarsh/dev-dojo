@@ -223,3 +223,18 @@ kubectl describe <resource> -n <namespace>
 kubectl get events -n <namespace> --sort-by='.lastTimestamp'
 ```
 to find why the resource is not reaching `Healthy`.
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the resource ordering problem that sync waves solve and name three concrete ordering constraints in a real application deployment.
+2. Describe what wave -1 means and walk through the order in which ArgoCD processes waves -1, 0, and 2 during a sync.
+3. Explain what a PreSync hook is and how it differs from a wave -5 annotation on a Job.
+4. Describe the four sync hook types (PreSync, Sync, PostSync, SyncFail) and give a concrete use case for each.
+5. Explain what `hook.deletePolicy: HookSucceeded` does and why leaving hook resources on-cluster is a problem for large fleets.
+6. Describe what happens in the next sync cycle if a PreSync hook Job exits with code 1.
+7. Explain how to set a timeout on a sync hook and what ArgoCD does when the timeout is reached.
+8. Given a Deployment stuck `Progressing` in wave 1, explain why wave 2 never starts and how you would diagnose the root cause.
+
+➡ Next: Module 6 — RBAC & Multitenancy

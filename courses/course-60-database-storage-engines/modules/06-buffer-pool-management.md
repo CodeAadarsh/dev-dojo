@@ -114,3 +114,49 @@ ORDER BY heap_blks_read DESC;
 ```
 
 Tables with low `hit_pct` and high `heap_blks_read` are your cache misses — candidates for index optimisation or `shared_buffers` increase.
+
+## Debugging Buffer Pool Management
+
+Symptoms here manifest as low hit rates, checkpoint I/O spikes, and OOM errors from misconfigured memory.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Buffer hit rate < 99% on OLTP workload | Working set exceeds `shared_buffers` | Increase `shared_buffers` up to 25% of RAM |
+| `buffers_backend` high in `pg_stat_bgwriter` | bgwriter not keeping up; backends write dirty pages on eviction | Increase `bgwriter_lru_maxpages`; reduce `bgwriter_delay` |
+| OOM error after increasing `shared_buffers` | Insufficient `shmmax`/`shmall` kernel parameters | Configure `huge_pages = on` in `postgresql.conf`; set `vm.nr_hugepages` appropriately |
+| InnoDB cache contaminated after large table scan | Scan fills the LRU young sublist, evicting hot OLTP pages | Increase `innodb_old_blocks_time`; consider `SQL_NO_CACHE` hint for large batch scans |
+| Planner choosing sequential scan over index scan on a medium table | `effective_cache_size` set too low; planner underestimates cached pages | Set `effective_cache_size` to 50–75% of total RAM |
+| Checkpoint I/O spikes cause latency spikes every 5 minutes | All dirty pages flushed in one burst at checkpoint time | Set `checkpoint_completion_target = 0.9` to spread writes over 90% of the interval |
+| Sort or hash operations spilling to disk under moderate concurrency | `work_mem` too small for the sort node | Increase `work_mem` per session for heavy OLAP queries; keep low for OLTP |
+
+### Diagnose each
+
+```bash
+# Check overall buffer pool hit rate
+psql -c "SELECT blks_hit::float / nullif(blks_hit + blks_read, 0) AS hit_rate
+  FROM pg_stat_database WHERE datname = current_database();"
+
+# Check bgwriter statistics
+psql -c "SELECT buffers_clean, buffers_backend, maxwritten_clean, buffers_checkpoint
+  FROM pg_stat_bgwriter;"
+
+# Per-table cache efficiency
+psql -c "SELECT relname, heap_blks_hit, heap_blks_read,
+  round(heap_blks_hit::numeric / nullif(heap_blks_hit + heap_blks_read, 0) * 100, 1) AS hit_pct
+  FROM pg_statio_all_tables WHERE schemaname = 'public' ORDER BY heap_blks_read DESC LIMIT 10;"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain what the buffer pool is, what a "frame" contains, and why pin counts matter during page eviction.
+2. Describe PostgreSQL's clock sweep algorithm: what `usage_count` does, how it differs from pure LRU, and what problem it solves.
+3. Explain InnoDB's young/old sublist split and how it protects hot OLTP pages from large sequential scan cache pollution.
+4. Describe a dirty page: when it must be flushed to disk and what happens if the buffer manager needs to evict it before the bgwriter has cleaned it.
+5. Explain InnoDB's doublewrite buffer and state what problem it solves that Postgres solves differently with `full_page_writes`.
+6. Distinguish `shared_buffers` from `effective_cache_size` in PostgreSQL: which one allocates memory and which is a planner hint.
+7. Explain the `work_mem` multiplier effect and state why setting it high on an OLTP server can cause OOM errors under concurrent load.
+8. Given `buffers_backend` consistently high in `pg_stat_bgwriter`, explain what is happening and name the two parameters to tune.
+
+➡ Next: Module 7 — Compaction Strategies: The RocksDB Tradeoff Triangle

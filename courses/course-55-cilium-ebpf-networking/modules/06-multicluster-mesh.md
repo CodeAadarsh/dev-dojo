@@ -240,3 +240,51 @@ kubectl -n kube-system logs deploy/clustermesh-apiserver
 - Global services annotated with `service.cilium.io/global=true` aggregate backends from all clusters into a single LB table.
 - Cross-cluster policy uses `io.cilium.k8s.policy.cluster` label to scope rules to specific remote clusters.
 - Affinity control (`service.cilium.io/affinity=local`) enables active-passive failover with local preference.
+
+## Debugging Cluster Mesh
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `cilium clustermesh status` shows a cluster as `unreachable` | clustermesh-apiserver TLS certificate expired or the remote cluster's Service IP changed | Re-run `cilium clustermesh connect` to refresh certificates and update the Service endpoint |
+| Remote pod IPs are absent from local `cilium bpf ipcache list` | The remote cilium-agent is not syncing endpoints; watch connection to clustermesh-apiserver is broken | Check `kubectl -n kube-system logs ds/cilium | grep "remote cluster"`; restart cilium-agent on affected nodes |
+| Global service sends traffic to remote cluster even when local backends are healthy | `service.cilium.io/affinity` is not set or is set to `none` | Add annotation `service.cilium.io/affinity: local` to prefer local backends |
+| Cross-cluster policy denies traffic despite correct `fromEndpoints` selector | Missing `io.cilium.k8s.policy.cluster` label in the selector; remote cluster identity not properly scoped | Add `io.cilium.k8s.policy.cluster: <cluster-name>` to the `fromEndpoints` matchLabels |
+| Cluster IDs conflict; identities overlap between clusters | Two clusters were assigned the same `cluster-id` (1–255) | Each cluster must have a unique `cluster-id` in Cilium Helm values; re-install with correct IDs |
+| Pod CIDRs overlap between clusters; routing is broken | Cluster Mesh native routing requires non-overlapping pod CIDRs | Plan CIDRs before cluster deployment; use separate `/16` blocks per cluster |
+| Service backends from remote cluster not visible in `cilium service list` | Service is not annotated `service.cilium.io/global: "true"` or `shared: "true"` on both sides | Add both annotations to the Service in each cluster |
+
+### Diagnose each
+
+```bash
+# Check mesh health and which clusters are peered
+cilium clustermesh status
+
+# Check if remote endpoints are in the local ipcache
+kubectl -n kube-system exec ds/cilium -- \
+  cilium bpf ipcache list | grep "cluster-b"
+
+# Inspect global service backend list (shows both local and remote backends)
+kubectl -n kube-system exec ds/cilium -- \
+  cilium service list | grep <service-name>
+
+# Check clustermesh-apiserver logs for connection errors
+kubectl -n kube-system logs deploy/clustermesh-apiserver | grep -E "error|Error|disconnect"
+
+# Check remote endpoint sync lag in cilium-agent
+kubectl -n kube-system logs ds/cilium | grep "remote cluster" | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain what the `clustermesh-apiserver` is, what it exposes, and why it's a filtered proxy rather than a direct kube-apiserver connection.
+2. Describe how Cilium prevents identity collisions when cluster B's identity 67890 is imported into cluster A (what transformation is applied).
+3. Walk through the `cilium clustermesh connect` command: what it extracts from the source cluster and what it creates in the destination cluster.
+4. Explain what `service.cilium.io/global: "true"` and `service.cilium.io/shared: "true"` do separately on a Service and what happens if only one is set.
+5. Explain what `service.cilium.io/affinity: local` does for failover and describe the sequence of events when all local backends fail.
+6. Write the `CiliumNetworkPolicy` ingress rule that allows traffic only from pods with `app=frontend` running in cluster-b.
+7. Describe the two routing options for pod-to-pod cross-cluster traffic (tunnel vs native routing) and state the prerequisite for each.
+8. Explain why overlapping pod CIDRs between clusters break Cluster Mesh and how you detect the problem before it causes routing failures.
+
+➡ Next: Module 7 — Tetragon Runtime Security

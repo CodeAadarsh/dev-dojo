@@ -340,3 +340,55 @@ openssl ocsp \
 - Certificate roles enforce domain whitelists — a misconfigured service cannot issue certs for other services.
 - cert-manager + Vault PKI gives fully automated, zero-toil certificate lifecycle with no human intervention.
 - OCSP endpoints are served automatically by Vault — point your reverse proxies and gateways there for stapling.
+
+
+## Debugging Vault PKI
+
+PKI failures are often chain-of-trust issues—a cert issued by an intermediate that was not properly signed by the root, or a cert-manager CertificateRequest that fails silently due to a Vault role misconfiguration.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| TLS handshake fails: `certificate verify failed` | Intermediate CA cert not served in the chain | Configure server to present full chain (cert + intermediate); verify with `openssl s_client` |
+| cert-manager `CertificateRequest` stuck in `Pending` | Vault policy does not allow `pki_int/sign/my-role` | Add `capabilities = ["create", "update"]` on `pki_int/sign/<role>` path |
+| `vault write pki_int/issue/my-role` returns 400 `no common name provided` | Missing `common_name` parameter | Always pass `common_name=<fqdn>` |
+| Issued cert has wrong SANs | Role `allow_ip_sans` or `allow_bare_domains` not set | Update role to allow required SAN types |
+| Cert expires in 87600h (10 years) | Role `max_ttl` not set; defaults to PKI mount max | Set `max_ttl=24h` on the role |
+| CRL grows unboundedly | Old PKI mount never rotated its CRL | Run `vault write pki/crl/rotate`; set auto-rotate policy |
+| `openssl verify` fails with `unable to get local issuer certificate` | Root CA not trusted on the validating machine | Add root CA cert to the system trust store or pass `-CAfile root.pem` |
+| cert-manager VaultIssuer fails with `401 Unauthorized` | AppRole secret_id expired or token auth misconfigured | Renew secret_id; check cert-manager `vault.auth.tokenSecretRef` or `appRole` config |
+
+### Diagnose each
+
+```bash
+# Inspect certificate chain from live endpoint
+openssl s_client -connect my-service.example.com:443 -showcerts 2>/dev/null |   openssl x509 -noout -subject -issuer -dates
+
+# Verify full chain against root CA
+openssl verify -CAfile root-ca.crt -untrusted intermediate.crt leaf.crt
+
+# Check cert-manager CertificateRequest status
+kubectl describe certificaterequest -n my-namespace my-cert-xxxx |   grep -A5 "Conditions:"
+
+# View Vault PKI role configuration
+vault read pki_int/roles/my-service
+
+# Check CRL and OCSP status
+vault read pki_int/crl/rotate
+openssl ocsp -issuer intermediate.pem -cert leaf.pem   -url http://vault.vault.svc:8200/v1/pki_int/ocsp -text 2>&1 | grep -E "good|revoked"
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Why is a two-tier CA (offline root + active intermediate) preferred over a single-tier CA in production?
+2. A cert issued by Vault is rejected with `certificate verify failed`. The cert itself is valid. What is missing?
+3. cert-manager creates a `CertificateRequest` that stays in `Pending` for 10 minutes. What are the three places you look to diagnose this?
+4. What does `vault write pki_int/intermediate/set-signed` do, and when must it be called?
+5. PKI role `max_ttl=24h` is set. Why does a 24-hour TTL almost eliminate the need to monitor CRL endpoints?
+6. What is the difference between `pki/issue/<role>` and `pki/sign/<role>`, and when would an application use each?
+7. How does OCSP stapling differ from CRL, and which is more appropriate for high-traffic services?
+8. `allow_subdomains=true` is set on a role with `allowed_domains=internal.example.com`. Can it issue for `internal.example.com` itself?
+9. What Vault command exports the CA chain in PEM format for distribution to trust stores?
+
+➡ Next: Module 5 — Dynamic Secrets (`05-dynamic-secrets.md`)

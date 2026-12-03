@@ -39,7 +39,7 @@ export default async function ChallengePage({
 
   const { challenge: ch, brief, solution, hints, hasVerify, hasSetup } = data;
   const key = challengeKey(ch.courseId, ch.slug);
-  const solved = isSolved(key);
+  const solved = await isSolved(key);
 
   const root = path.resolve(COURSES_DIR, '..');
   const rel = path.relative(root, ch.dir);

@@ -2,7 +2,7 @@
   "id": "course-51-langchain-langgraph",
   "slug": "langchain-langgraph",
   "title": "Building with LangChain & LangGraph",
-  "order": 51,
+  "order": 65,
   "status": "available",
   "difficulty": "Intermediate → Advanced",
   "estHours": "16–22 h",

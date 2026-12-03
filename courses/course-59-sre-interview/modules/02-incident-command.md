@@ -142,3 +142,48 @@ A: The questions asked. If the postmortem asks "who deployed this?", it's blame.
 
 **Q: How do you prevent an incident from recurring?**
 A: Action items in the postmortem must be SMART: specific, measurable, assigned, realistic, time-bound. Each item has a named owner and a due date. We track them in Jira/Linear with weekly review. If an action item isn't closed in two weeks, it escalates to the engineering manager. We also do a 30-day review: did the fix hold? Did the same failure mode recur in a different part of the system?
+
+## Debugging Incident Response
+
+Incident response failures are almost always process failures: unclear roles, slow detection, or poor communication — not technical inability.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Incident detected by user report instead of monitoring | Alert thresholds too conservative, or the failure mode was not covered by any alert | Add a multi-window burn rate alert; treat each user-reported incident as evidence of a monitoring gap |
+| Multiple engineers making uncoordinated changes during Sev-1 | No IC declared; engineers self-directing in parallel | Explicitly declare an IC within the first 5 minutes; IC must announce "I am IC, all actions go through me" |
+| Root cause not found within 60 minutes | SMEs working in silos without sharing findings to the IC | IC must run a 10-minute check-in cycle: "what do we know, what are we trying, what's the ETA" |
+| Incident declared closed but users still affected | Mitigation (impact stopped) confused with resolution (root cause fixed) | Track two separate timestamps: mitigation time and resolution time; never close until user impact is fully gone |
+| Postmortem not completed within 48 hours | No postmortem owner assigned during incident close | Before standing down, the IC names a postmortem owner and schedules the review meeting |
+| Severity under-declared at start | First responder anchored on initial low-impact view; impact grew without upgrading severity | Bias toward higher severity at declaration; downgrade when you have data, never upgrade late |
+| On-call responder can't find the runbook | Runbook URL not in the alert annotation, or runbook is outdated | Add `runbook_url` annotation to every alert rule; test runbooks quarterly |
+
+### Diagnose each
+
+```bash
+# Check MTTR trends from alert history (Alertmanager)
+curl -s 'http://alertmanager:9093/api/v2/alerts?silenced=false&inhibited=false' | \
+  jq '.[] | {alert: .labels.alertname, duration: .endsAt}'
+
+# Measure detection gap: check alert firing time vs log event time
+kubectl logs -n production <pod> --since=2h | \
+  grep -E "ERROR|FATAL" | head -20
+
+# Verify runbook URLs are set in alert rules
+kubectl get prometheusrule -A -o json | \
+  jq '.items[].spec.groups[].rules[] | select(.alert) | {name: .alert, runbook: .annotations.runbook_url}'
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the five incident roles and describe the single most important responsibility of each in one sentence.
+2. Explain the IC's mental model — what is the IC NOT doing during a Sev-1, and why?
+3. Describe the 7-stage incident lifecycle from Detection to Review and what happens at each stage.
+4. State the four severity levels, their criteria, response time requirements, and comms cadence.
+5. Explain why you should bias toward higher severity at declaration, not lower.
+6. Describe the difference between "mitigation" and "resolution" in an incident — why does the distinction matter for MTTR tracking?
+7. Explain the key difference between a blameless postmortem and a blame-assigning one — what is the question the blameless version asks?
+8. Compare 5-Whys and Fishbone diagrams — when would you use each one?
+
+➡ Next: Module 3 — Postmortem Craft

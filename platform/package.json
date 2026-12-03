@@ -11,7 +11,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1",
+    "@libsql/client": "^0.18.0",
     "drizzle-orm": "^0.38.3",
     "next": "15.1.6",
     "react": "19.0.0",
@@ -22,14 +22,13 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
-    "@types/better-sqlite3": "^7.6.12",
-    "@types/node": "^20.17.12",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
-    "tailwindcss": "^4.0.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.7.3"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["better-sqlite3"]
+    "onlyBuiltDependencies": []
   }
 }

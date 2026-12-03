@@ -426,3 +426,58 @@ Layer 8: Incident Response
 ```
 
 Congratulations — you've completed Course 38: Red Team / Blue Team: Cloud-Native Security Mastery. You've walked the full kill chain as an attacker and built the full defense stack as a defender. Apply these skills carefully and ethically.
+
+---
+
+## Debugging the Red Team Lab
+
+The lab cluster has planted misconfigurations that are intentional; this section covers how to diagnose failures during the lab exercise itself, not the vulnerabilities.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `kubectl` commands fail: `unable to connect to server` | Wrong `KUBECONFIG` or API server unreachable | Check `echo $KUBECONFIG`; run `kubectl config view --minify` to confirm the server address |
+| `kubectl auth can-i --list` shows no permissions | Using wrong token or kubeconfig for the entry SA | Ensure `KUBECONFIG` points to entry-kubeconfig.yaml, not an admin kubeconfig |
+| Port-forward to `exposed-app` fails immediately | Pod not running or in `CrashLoopBackOff` | Run `kubectl get pods -n dojo-sec-boss`; check pod events with `kubectl describe pod` |
+| Stolen token is rejected: `401 Unauthorized` | SA token expired (tokens rotate every 24 h in Kubernetes 1.24+) | Re-run the token theft step to get a fresh token from the running pod |
+| `kubectl patch serviceaccount` to disable automount silently fails | Insufficient RBAC on the kubeconfig used for hardening | Switch to an admin kubeconfig for the hardening steps |
+| `kubectl label namespace` for PSS returns `already set` | PSS was already applied from a previous lab run | Add `--overwrite`: `kubectl label namespace dojo-sec-boss pod-security.kubernetes.io/enforce=restricted --overwrite` |
+| DNS tunneling exfil step produces no DNS traffic | No DNS resolver reachable from the pod, or NetworkPolicy already blocks egress | Verify egress by running `nslookup google.com` from the pod before the exfil step |
+| `kubectl apply` of backdoor CronJob fails | RBAC on the stolen token does not permit creating CronJobs in kube-system | Confirm cluster-admin: `kubectl --token=$STOLEN_TOKEN auth can-i create cronjobs -n kube-system` |
+
+### Diagnose each
+
+```bash
+# Verify which kubeconfig is active and what server it targets
+kubectl config view --minify
+
+# Check entry SA token permissions directly
+kubectl auth can-i --list --as=system:serviceaccount:dojo-sec-boss:default
+
+# Validate that the mounted token has cluster-admin from inside the pod
+kubectl exec -n dojo-sec-boss <pod> -- \
+  curl -sk -H "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" \
+  https://kubernetes.default.svc/api/v1/namespaces \
+  | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('kind'))"
+
+# Check recent auth events for forbidden/unauthorized responses
+kubectl get events -n kube-system --sort-by=.lastTimestamp \
+  | grep -i "forbidden\|unauthorized" | tail -10
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name all five planted vulnerabilities in the lab cluster, the specific Kubernetes resource each lives in, and the attack impact of each.
+2. Walk through the full kill chain from the entry SA to cluster-admin access — which three Kubernetes resources were abused at each step?
+3. Explain why `automountServiceAccountToken: false` on the ServiceAccount is not sufficient alone — what must also be set on the Deployment or Pod spec?
+4. Write a default-deny NetworkPolicy that blocks all ingress and egress for all pods in a namespace, with no exceptions.
+5. Describe the two things the `dangerous-crb` ClusterRoleBinding did wrong, and explain how you would design a replacement following least privilege.
+6. Explain the DNS tunneling technique used in the exfiltration step — what is encoded into the DNS query, and what detection would catch it?
+7. Name six Kubernetes audit log events that would fire during the attack — specifically what verbs, resources, and namespaces would appear.
+8. After hardening, what single `kubectl` command would you run to verify that the default SA in `dojo-sec-boss` can no longer read secrets in `dojo-sec-boss-vault`?
+9. Explain what Pod Security Standards enforcement (`restricted` mode) blocks that the other hardening controls do not, and name two specific pod configurations it would reject.
+
+➡ This is the final module. You have completed Course 38: Red Team / Blue Team Cloud-Native Security.

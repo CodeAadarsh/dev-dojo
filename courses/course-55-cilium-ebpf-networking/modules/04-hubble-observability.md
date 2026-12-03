@@ -304,3 +304,49 @@ hubble observe --since 10m --verdict DROPPED --namespace production --output jso
 - Hubble Relay aggregates flows from all nodes; the CLI/UI connect to Relay, not individual agents.
 - The four golden signals (rate, errors, latency, saturation) are all available from Hubble metrics with Prometheus scraping.
 - For incident response, `hubble observe --verdict DROPPED --output json` gives the fastest path to identifying which policy is blocking traffic.
+
+## Debugging Hubble Observability
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `hubble status` returns "context deadline exceeded" | Hubble Relay is not running or port-forward is broken | Check `kubectl -n kube-system get deploy hubble-relay`; restart the port-forward |
+| `hubble observe` returns no flows for a namespace | Hubble is enabled on cilium-agent but `flowBufferSize` is too small and buffer has rolled over | Increase `hubble.eventBufferCapacity` in Helm values and redeploy |
+| `hubble_drop_total` metric is missing from Prometheus | `drop` metric not listed in `hubble.metrics.config` | Add `- drop:sourceContext=pod-short;destinationContext=pod-short` to the metrics config |
+| `hubble_http_request_duration_seconds` histogram is missing | `http` metric not enabled or Envoy L7 proxy not in the traffic path | Enable `http` in `hubble.metrics.config`; ensure the connection triggers L7 inspection |
+| Flows show source as `world` instead of a pod name | Source pod is external (node-local or external IP); not in Cilium's ipcache | Expected behavior for external traffic; `world` is the reserved identity for non-cluster IPs |
+| `hubble observe --since 1h` returns fewer flows than expected | Ring buffer retention is limited to `flowBufferSize` events per node (default 4096) | Increase `hubble.eventBufferCapacity` or export flows to a persistent store (Kafka, S3) |
+| Hubble UI shows empty service map for a namespace | No flows in the last time window; services have no traffic | Generate traffic with `kubectl exec ... -- curl`; check that `hubble-relay` is healthy |
+
+### Diagnose each
+
+```bash
+# Check Hubble Relay is running and connected to all agents
+kubectl -n kube-system logs deploy/hubble-relay | grep -E "connected|error|disconnected"
+
+# Check ring buffer overflow rate (non-zero means flows are being lost)
+kubectl -n kube-system exec ds/cilium -- \
+  cilium monitor --type=drop 2>&1 | grep "lost events"
+
+# Count POLICY_DENIED drops per source pod in the last 10 minutes
+hubble observe --since 10m --verdict DROPPED --output json \
+  | jq -r '.flow.source.pod_name // "unknown"' | sort | uniq -c | sort -rn
+
+# Confirm which metrics are enabled on a cilium-agent pod
+kubectl -n kube-system exec ds/cilium -- \
+  curl -s localhost:9962/metrics | grep hubble_ | grep -v '^#' | cut -d'{' -f1 | sort -u
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain why Hubble flow observation has near-zero overhead compared to tcpdump-based packet capture.
+2. Describe the full Hubble architecture: from BPF ring buffer through hubble-relay to the CLI, and explain what Hubble Relay adds.
+3. Explain what `drop_reason: POLICY_DENIED (181)` in a flow event means and write the `hubble observe` command to find all such flows in the last hour.
+4. Write the PromQL query for the HTTP 5xx error rate as a fraction of total requests for a specific destination namespace.
+5. Explain what a non-zero `hubble_flows_processed_total{type="Lost"}` rate means and what you change to fix it.
+6. Describe the four Hubble flow fields that identify source and destination at the Kubernetes level (not IP level).
+7. Explain the difference between a `FORWARDED` verdict and a `REDIRECTED` verdict in Hubble flow output.
+8. Write the shell pipeline using `hubble observe --output json` and `jq` to find the top 5 source pods generating `POLICY_DENIED` drops.
+
+➡ Next: Module 5 — BGP & Load Balancing

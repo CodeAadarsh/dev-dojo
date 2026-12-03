@@ -268,3 +268,65 @@ for message in consumer:
 6. Version your vector collections; never mix embeddings from different model versions.
 7. Test embedding quality with NDCG@10 on a golden dataset after every model upgrade.
 8. For multi-tenant systems: partition vectors by tenant (separate collections or Qdrant multi-tenancy) to prevent cross-tenant recall bleed.
+
+
+## Debugging Production Embedding Pipelines
+
+Production pipeline failures are often intermittent—a flaky embedding service, a cache eviction race, or a topic lag spike—and require distributed tracing and queue depth metrics to isolate.
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| Kafka consumer lag growing indefinitely | Embedding model throughput < message rate | Scale embedding service horizontally; increase batch size |
+| Duplicate vectors in collection after retry | Idempotency not enforced; upsert uses `create` instead of `upsert` | Use `upsert_points` (Qdrant) or `upsert` (pgvector `ON CONFLICT DO UPDATE`) |
+| Embedding latency p99 spikes every 30 minutes | Model warmup after container health restart | Set `minReplicas >= 1`; disable scale-to-zero for embedding service |
+| Cache hit rate < 10% despite high duplicate traffic | Cache key includes timestamp or request ID | Strip volatile fields from cache key; key on content hash only |
+| `text-embeddings-inference` OOM | Batch token count exceeds GPU memory | Set `--max-batch-tokens 16384` per GPU VRAM; use 24-token overlap chunker |
+| Mixed model versions in one collection | Deployment deployed new model image without re-embedding | Pin model image tag in Deployment; version collections by model hash |
+| Batch embedding returns fewer vectors than input | Model silently dropped overlong inputs | Enforce token limit pre-embedding with tokenizer; log drop events |
+| Re-index job takes 10× longer than initial index | Sequential writes; no bulk upsert | Use Qdrant batch upsert (1000 points/request); disable optimizer during load |
+
+### Diagnose each
+
+```bash
+# Check Kafka consumer lag
+kafka-consumer-groups.sh --bootstrap-server kafka:9092   --group embedding-pipeline --describe | grep -v TOPIC | awk '{print $5}'
+
+# Measure embedding service throughput
+kubectl top pod -n embeddings --sort-by=cpu
+
+# Check cache hit rate from Redis
+redis-cli -h redis INFO stats | grep keyspace_hits
+redis-cli -h redis INFO stats | grep keyspace_misses
+
+# Inspect text-embeddings-inference metrics
+curl http://tei-service:3000/metrics | grep -E 'batch_size|inference_duration|queue_size'
+
+# Verify all vectors in a collection use the same model version
+curl http://localhost:6333/collections/my_collection |   jq '.result.config.params.vectors.size'
+```
+
+### Diagnose duplicate and version issues
+
+```bash
+# Count total points in Qdrant
+curl http://localhost:6333/collections/my_collection | jq '.result.points_count'
+
+# Scroll through points and check model_version payload field
+curl -X POST http://localhost:6333/collections/my_collection/points/scroll   -H 'Content-Type: application/json'   -d '{"limit": 5, "with_payload": ["model_version"], "with_vector": false}' | jq .
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Why is `upsert` semantics (insert-or-replace) critical in an embedding pipeline, and what goes wrong without it?
+2. A Kafka consumer group shows lag of 50,000 messages. What two metrics tell you whether to scale the embedding service or the vector DB writer?
+3. What is the minimum information a cache key must contain to correctly deduplicate embedding requests?
+4. Why should you pin the embedding model image tag to an exact digest rather than a mutable tag like `latest`?
+5. `text-embeddings-inference` accepts a `--max-batch-tokens` flag. How does this differ from `--max-batch-size`?
+6. You re-index with a new model but do not delete old vectors. What is the effect on retrieval quality, and how do you detect it?
+7. Explain the role of a dead-letter queue in an embedding pipeline and what triggers a message to land there.
+8. How do you benchmark end-to-end pipeline throughput (documents/second) in isolation from the LLM serving layer?
+9. A batch embedding call returns 99 vectors for 100 input texts. What is the likely cause and how do you make the pipeline robust to it?
+
+➡ Next: Challenge 01 — HNSW Parameter Tuning (`challenges/01-hnsw-parameter-tuning/`)

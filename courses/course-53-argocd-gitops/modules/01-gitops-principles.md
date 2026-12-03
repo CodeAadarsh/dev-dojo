@@ -90,3 +90,50 @@ A Synced+Degraded app means your Git is authoritative but the app itself is brok
 - Use `argocd app diff` before `argocd app sync` to preview what the reconciler will do.
 - Track drift rate as a platform metric. High drift rate = either your teams are bypassing GitOps or your Helm charts have values overrides not committed to Git.
 - The `argocd.argoproj.io/managed-by` label on namespaces restricts which Applications can touch which namespaces — a critical multitenancy control covered in Module 6.
+
+## Debugging GitOps Drift
+
+ArgoCD reports sync and health status separately; most production issues stem from one of these being non-obvious.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Application stuck `OutOfSync` after commit | Repo Server cache not invalidated; using a mutable tag like `HEAD` on a Helm OCI chart | Run `argocd app get --refresh <app>` to force a hard refresh |
+| `OutOfSync` but nothing changed in Git | An in-cluster controller is mutating a managed resource (e.g., HPA changing `spec.replicas`) | Add `ignoreDifferences` for the auto-managed field |
+| Application shows `Synced` but Pods are crashlooping | Health check passes for the Deployment object but the rollout is stuck | Check `app.status.health.status`; `Synced` and `Degraded` can coexist |
+| Reconcile loop never fires after a commit | Webhook delivery failing (GitHub can't reach ArgoCD API Server); falling back to 3-minute poll | Check webhook delivery logs in GitHub; verify ArgoCD API Server ingress |
+| `argocd app diff` shows no diff but app is `OutOfSync` | Three-way diff base (`last-applied-configuration` annotation) is missing or corrupted | Run `argocd app sync --force` to reset the base annotation |
+| Drift reappears immediately after sync | `selfHeal: true` is fighting an operator that legitimately mutates the resource | Disable `selfHeal` for that resource or add `ignoreDifferences` |
+| `argocd app sync` hangs at "synchronizing" | A wave-ordered resource is stuck `Progressing`; next wave never starts | Inspect the stalled resource with `kubectl describe`; check events in its namespace |
+
+### Diagnose each
+
+```bash
+# Is drift coming from the cluster side or Git side?
+argocd app diff <app-name> --hard-refresh
+
+# Which resources are OutOfSync?
+argocd app resources <app-name> --orphaned=false | grep OutOfSync
+
+# What is the reconciliation loop doing right now?
+kubectl logs -n argocd deployment/argocd-application-controller \
+  | grep -E "reconciling|Reconciled|error" | tail -20
+
+# Check webhook delivery history in ArgoCD
+kubectl logs -n argocd deployment/argocd-server | grep webhook | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. State the four CNCF GitOps principles in order and explain what each prevents in practice.
+2. Explain why pull-based CD is safer than push-based CD at a fleet of 50 clusters.
+3. Describe three distinct real-world sources of drift and which one ArgoCD's self-heal cannot fix.
+4. Explain what a three-way merge is and why ArgoCD uses it instead of a two-way diff.
+5. Given an Application that is `Synced` but `Degraded`, describe two different root causes and how you'd distinguish them.
+6. Explain the difference between a regular refresh and a hard refresh, and name the scenario that requires a hard refresh.
+7. Explain what the `argocd.argoproj.io/managed-by` label on a namespace does and why it matters for multitenancy.
+8. Explain when `selfHeal: true` is dangerous and give a concrete example of a resource it would fight.
+9. Without using the ArgoCD UI, determine the drift rate for all Applications using only `kubectl` commands.
+
+➡ Next: Module 2 — ArgoCD Architecture

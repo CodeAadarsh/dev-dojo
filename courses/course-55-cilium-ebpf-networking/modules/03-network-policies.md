@@ -358,3 +358,50 @@ spec:
 - FQDN policies intercept DNS responses to resolve dynamic IPs at runtime; they require DNS proxy.
 - Policy is enforced by BPF map lookups on the endpoint's veth. Identity-keyed entries mean pod restarts don't invalidate rules.
 - `toServices` is preferable to `toCIDR` for in-cluster service access because it tracks service changes automatically.
+
+## Debugging Network Policies
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Traffic is dropped but Hubble shows no `POLICY_DENIED` flows | `policyEnforcementMode` is `never`; policy enforcement is globally disabled | Set `policyEnforcementMode: default` or `always` and restart cilium-agent |
+| L7 HTTP rule blocks all traffic on the port even for matching requests | A missing explicit `allow` rule; L7 rules default-deny all unmatched requests on the port | Ensure every HTTP method/path combination the app needs has a matching rule |
+| FQDN policy allows the first connection to fail | DNS proxy not yet populated with IPs; pod connected before resolving the domain | Add a DNS pre-warm step (resolve the FQDN before making the connection) or rely on retry logic |
+| `fromEndpoints` selector matches zero endpoints | Label selector references a pod label that doesn't exist or uses wrong key format | Use `hubble observe --verdict DROPPED` to identify source identity; verify label key with `kubectl get pod -L app` |
+| Pod can reach all namespace peers after applying deny-all ingress | Standard `NetworkPolicy` with `ingress: []` only applies to the standard policy model; Cilium also needs a CNP if using Cilium-specific features | Apply the deny-all as a `CiliumNetworkPolicy` with `ingress: []`; check `policyEnforcementMode` |
+| `toServices` doesn't restrict access when service is renamed | The `k8sService.serviceName` in the policy still references the old name | Update the `toServices` entry to use the new service name |
+| Cross-namespace policy blocks traffic despite correct `fromEndpoints` | Namespace label is missing from the selector; `k8s:io.kubernetes.pod.namespace` key must be exact | Verify namespace label with `kubectl get ns <name> --show-labels` and update the `matchLabels` entry |
+
+### Diagnose each
+
+```bash
+# See all flows dropped by policy in a namespace
+hubble observe --verdict DROPPED --namespace <namespace>
+
+# Identify which identity a pod has
+kubectl -n kube-system exec ds/cilium -- cilium identity get \
+  $(kubectl get pod <pod-name> -n <ns> -o jsonpath='{.metadata.labels}')
+
+# Inspect the BPF policy map for a specific endpoint
+kubectl -n kube-system exec ds/cilium -- \
+  cilium bpf policy get $(cilium endpoint list | grep <pod-ip> | awk '{print $1}')
+
+# Check if DNS proxy is active and resolving the FQDN
+kubectl -n kube-system exec ds/cilium -- \
+  cilium bpf fqdn cache list | grep <fqdn>
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the difference between `CiliumNetworkPolicy` and standard Kubernetes `NetworkPolicy` and name three features the standard API lacks.
+2. Write a CNP that allows only GET requests to `/api/.*` from pods with `app=api-gateway` on port 8080.
+3. Explain what happens when a port with an L7 HTTP rule receives a request that doesn't match any rule (the default-deny behavior).
+4. Explain how FQDN-based policies work internally (DNS proxy, BPF map) and name the failure mode where the first connection still gets dropped.
+5. Explain the difference between `fromEndpoints`, `fromCIDR`, and `fromEntities`, and give the correct selector for allowing kubelet health checks from the host.
+6. Describe how Cilium translates a `fromEndpoints: [{app: checkout}]` selector into BPF map entries and explain why pod restarts don't invalidate the policy.
+7. Explain what `CiliumClusterwideNetworkPolicy` is used for and write the YAML needed to allow all pods to reach CoreDNS for DNS resolution.
+8. Explain how `toServices` differs from `toCIDR` with the ClusterIP and describe two scenarios where `toServices` is essential.
+9. Describe how Hubble's `--verdict DROPPED` output helps you identify which policy rule is blocking a connection.
+
+➡ Next: Module 4 — Hubble Observability

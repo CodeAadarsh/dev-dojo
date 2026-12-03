@@ -258,3 +258,52 @@ This layout makes the ApplicationSet generators straightforward (glob `clusters/
 | `argocd_notifications_deliveries_total` | Alert delivery reliability |
 
 Alert when: `app_reconcile_duration` p99 > 60s (overloaded), `OutOfSync` count > 5% of fleet (systematic drift), Redis `used_memory` > 80% of `maxmemory` (eviction risk).
+
+## Debugging Fleet Management
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Application Controller p99 reconcile latency > 60s | Too few Application Controller shards for the fleet size; reconcile work queue is backed up | Add shards to the Application Controller StatefulSet; check `argocd_app_reconcile_duration_seconds` metric |
+| Applications show `Unknown` health across an entire cluster | The Application Controller lost its informer watch to that cluster (network partition, API server restarted) | Check cluster connectivity with `argocd cluster list`; look for reconnect attempts in controller logs |
+| Redis `used_memory` hits `maxmemory`; Applications show stale state | Manifest cache not expiring; too many unique manifests cached | Tune `--repo-cache-expiration`; increase Redis `maxmemory`; switch to Redis Cluster mode |
+| A decommissioned cluster keeps causing controller log errors | Old cluster Secret still exists in the `argocd` namespace | Run `argocd cluster rm <cluster-name>` to remove the stale entry |
+| Notifications are not delivered for some Applications | Notification subscription annotation is missing; global subscription not configured | Check the Application annotation `notifications.argoproj.io/subscribe.*`; check `argocd-notifications-cm` for global subscriptions |
+| ApplicationSet doesn't generate Applications for a new cluster | New cluster Secret is missing the labels the cluster generator selects on | Label the cluster Secret: `argocd cluster add ... --label env=production` |
+| HPA causes constant `OutOfSync` for a Deployment | `spec.replicas` is managed by HPA but fixed in Git | Add `ignoreDifferences` for `/spec/replicas` on the Deployment |
+
+### Diagnose each
+
+```bash
+# Check reconcile latency across all shards
+kubectl port-forward -n argocd statefulset/argocd-application-controller 8082:8082 &
+curl -s localhost:8082/metrics \
+  | grep 'argocd_app_reconcile_duration_seconds_bucket' | grep 'le="30"'
+
+# Which Applications are OutOfSync across the fleet?
+kubectl get app -n argocd \
+  -o custom-columns='NAME:.metadata.name,CLUSTER:.spec.destination.server,SYNC:.status.sync.status' \
+  | grep OutOfSync
+
+# Check cluster connectivity health
+argocd cluster list --output table
+
+# Check notification delivery failures
+kubectl logs -n argocd deployment/argocd-notifications-controller \
+  | grep -E "failed|error|Error" | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain at what Application count a single Application Controller shard starts to degrade and what the first observable symptom is.
+2. Describe the two available sharding algorithms and explain why `consistent-hash` is preferred when shards are added dynamically.
+3. Explain what an orphaned cluster entry is, what damage it causes, and the exact command to remove it.
+4. Write the ApplicationSet template fields needed to pass the cluster name, region, and environment as Helm parameters to each generated Application.
+5. Explain what `ignoreDifferences` with a `jsonPointers` entry does and give the exact YAML needed to suppress HPA replica drift.
+6. Describe the three concepts in ArgoCD Notifications (triggers, templates, subscriptions) and explain how a global subscription works.
+7. Name five Prometheus metrics you would alert on to detect a deteriorating fleet and state the threshold for each.
+8. Walk through the full cluster onboarding automation: from `argocd cluster add` to the new cluster having its platform applications deployed.
+9. Explain the GitOps repository structure for a 100-cluster fleet and justify why `applicationsets/` is a separate top-level directory.
+
+➡ Next: Challenge 01 — App Out of Sync

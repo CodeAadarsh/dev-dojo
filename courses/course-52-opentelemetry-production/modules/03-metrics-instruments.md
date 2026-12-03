@@ -212,3 +212,53 @@ This is the operational superpower: a p99 latency spike in your SLO dashboard is
 | Request body size distribution | Histogram |
 | Fine-grained latency (auto-buckets) | ExponentialHistogram |
 | GC collection count (polled) | ObservableCounter |
+
+---
+
+## Debugging OTel Metrics
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Counter always shows 0 in Prometheus | Metric not being `add()`-ed; SDK not configured; wrong temporality | Add `debugexporter` to Collector pipeline; confirm `Counter.add()` is being called; check SDK's MetricReader is a `PeriodicExportingMetricReader` |
+| Gauge shows stale / constant value | Observable callback only fires on collection; callback has a bug or never updates | Confirm the callback is registered correctly; add logging inside the callback to verify it runs every collection cycle |
+| Histogram buckets all empty except the last (`+Inf`) | Measurement values far larger than configured bucket boundaries | Reconfigure bucket boundaries to match your latency range; use `ExponentialBucketHistogramAggregation` for auto-scaling |
+| Exemplars not appearing in Prometheus scrape output | `enable_exemplar_storage: true` not set in Prometheus; Prometheus version < 2.43 | Add `enable_exemplar_storage: true` to the Prometheus scrape config for the OTel Collector target; upgrade Prometheus |
+| UpDownCounter reporting unexpected negative values | `add(-1)` called more times than `add(1)`; connection/item lifecycle not balanced | Audit the lifecycle events; ensure every `add(1)` has a corresponding `add(-1)` and that they can't miss each other on exception |
+| High-cardinality attribute causing Prometheus OOM | Adding `user_id` or `request_id` as a metric attribute | Never add unbounded-cardinality attributes to metrics; limit to low-cardinality dimensions like `method`, `route`, `status_code` |
+| Delta metric showing wrong rate in Prometheus dashboard | Prometheus expects cumulative temporality; SDK configured for delta | Set `preferred_temporality=CUMULATIVE` in the MetricReader for Prometheus export, or use the Collector's `cumulativetodelta` processor in reverse |
+
+### Diagnose each
+
+```bash
+# Check what the Collector is actually exporting (add temporarily)
+# In Collector config:
+#   exporters:
+#     debug:
+#       verbosity: detailed
+#   service.pipelines.metrics.exporters: [debug, prometheus]
+
+# Check Prometheus scrape metrics directly
+curl http://otel-collector:8889/metrics | grep "http_server_request"
+
+# Verify exemplars in Prometheus scrape output
+curl http://otel-collector:8889/metrics | grep "# {"
+
+# Check Collector's own metric: items exported vs. failed
+curl http://otel-collector:8888/metrics | grep "otelcol_exporter"
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name all six OTel instrument types and classify each as synchronous or asynchronous.
+2. Explain the difference between Counter and UpDownCounter with a one-sentence use case for each.
+3. State what a Gauge's observable callback does and name two real metrics you would model as an ObservableGauge.
+4. Explain cumulative vs. delta temporality: which does Prometheus expect, and how does the OTel Collector handle the conversion?
+5. Describe what an Exemplar is, where it appears in the Prometheus scrape output, and what it enables in a Grafana dashboard.
+6. State the key difference between Histogram and ExponentialHistogram; name one scenario where the exponential variant gives meaningfully better results.
+7. Name two instrument types you would never use for active database connection count and explain why each is wrong.
+
+➡ Module 04 — Logs with OpenTelemetry: correlation, OTLP export, and structured logging.

@@ -155,3 +155,18 @@ kubectl describe app root -n argocd | grep -A 10 "Sync Result"
 ```
 
 If the root Application is Synced but a child Application is missing, check that the child Application YAML in Git has `metadata.namespace: argocd` — Applications without a namespace land in `default` where ArgoCD won't find them.
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain the bootstrap problem that App-of-Apps solves and what the one manual step is that you cannot avoid.
+2. Describe what `resources-finalizer.argocd.argoproj.io` on the root Application does and why removing it is dangerous.
+3. Explain why child Application manifests must set `metadata.namespace: argocd` and what goes wrong if they don't.
+4. Walk through what happens in ArgoCD when you add a new Application YAML file to the Git directory the root Application watches.
+5. Explain what `prune: true` on the root Application does and give a scenario where it is essential.
+6. Describe the two-tier structure (platform root + workloads root) and explain why running two root Applications is safer than one.
+7. Explain what `argocd app sync root --force` does that a normal sync does not, and when you would use it.
+8. Describe what happens to child Applications and their workloads if you delete the root Application without the finalizer.
+
+➡ Next: Module 4 — ApplicationSets

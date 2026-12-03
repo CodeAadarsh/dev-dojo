@@ -192,3 +192,48 @@ A: I quantify it in three dimensions: users affected (unique users with at least
 
 **Q: What's the most important part of a postmortem?**
 A: The action items. The timeline reconstructs the past; the action items determine whether we're safer in the future. If the action items aren't SMART and tracked, the postmortem is just archaeology.
+
+## Debugging Postmortem Quality
+
+A failing postmortem is one that doesn't prevent recurrence — the signs are vague timelines, unquantified impact, and action items that die in backlog.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Postmortem timeline uses relative times ("around 3am") | Timeline was reconstructed from memory, not log timestamps | Re-derive every timestamp from infrastructure logs, monitoring events, and CI/CD pipeline records |
+| "Root cause" section blames a person | Author conflated human action (trigger) with system condition (root cause) | Rewrite as a system/process gap: "the system allowed X" not "engineer did X" |
+| Impact section says "many users affected" | No session data or request logs were queried during the incident | Calculate: unique user IDs with ≥1 failed request, or estimate via DAU × (peak_failed_rate × duration) |
+| Action items not completed after 4 weeks | No named owner, no due date, or items are too large to complete atomically | Apply SMART criteria: specific, measurable, assigned (named person), realistic, time-bound (exact date) |
+| Postmortem has 20+ action items | No prioritization; all items treated as equal | Cap at 5–7 items; move the rest to "considered but deferred" with a quarterly review date |
+| Postmortem never reviewed by the team | No review meeting scheduled; document sits in a draft state | Schedule the review within 48 hours of incident close; assign the postmortem owner at IC stand-down |
+| Same incident type recurs 3 months later | Action items shipped but root cause not fully addressed | Add a 30-day and 90-day review checkpoint; check whether the fix held and whether the same failure mode appeared elsewhere |
+
+### Diagnose each
+
+```bash
+# Reconstruct event timeline from pod logs (last 3 hours)
+kubectl logs -n production <service> --since=3h --timestamps | \
+  grep -E "ERROR|FATAL|timeout" | sort -k1
+
+# Check which action items from last postmortem are still open
+# (from Linear: filter by label=postmortem and status!=done)
+curl -s "https://linear.app/api/issues?label=postmortem&status=open" | \
+  jq '.issues[] | {title: .title, assignee: .assignee.name, dueDate: .dueDate}'
+
+# Count failed requests during incident window using Prometheus
+# increase(http_requests_total{status=~"5.."}[21m] @ <incident-end-epoch>)
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the five sources for postmortem timeline reconstruction in priority order and explain why infrastructure logs come first.
+2. Write the formula for "% user-hours affected" and explain what each variable represents.
+3. Explain the difference between root cause and contributing factors — give one example of each for a database-related incident.
+4. Apply the SMART framework to a vague action item like "improve testing" — rewrite it as a SMART action item.
+5. Name and describe the five postmortem anti-patterns and what each one signals about postmortem culture.
+6. Describe the two timestamps that mark MTTR — what does "mitigation" mean as opposed to "resolution"?
+7. Explain what makes a postmortem "blameless" at the sentence level — give a blameless and a blame-assigning version of the same statement.
+8. Describe the postmortem template structure — name all eight sections in order and state the purpose of each.
+
+➡ Next: Module 4 — Error Budget Policies

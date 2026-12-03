@@ -163,3 +163,52 @@ Use enums to enforce golden path options. Use defaults so developers can omit op
 | `Bound` | XR created and claim references it |
 
 A claim stays `Unbound` if no matching Composition exists. Check `kubectl describe` on the claim for the event that explains why.
+
+## Debugging Composite Resources & XRDs
+
+XRD and claim issues are often schema or status propagation problems — read the conditions carefully before guessing.
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `kubectl get xrd` shows `ESTABLISHED=False` | Schema error in the XRD's `openAPIV3Schema`, or the XRD name doesn't follow `<plural>.<group>` convention | Run `kubectl describe xrd <name>` and read the `Established` condition message for the validation error |
+| XRD stuck in `Terminating` | At least one XR still exists that was created from this XRD | Delete all XRs (and their claims) first: `kubectl get <xr-kind> -A`, then delete the XRD |
+| Claim stays in `Unbound` phase | No `Composition` with a matching `compositeTypeRef` exists, or the XRD has no `claimNames` | Check `kubectl describe <claim>` for events; ensure a Composition exists that targets the XRD's group/kind/version |
+| Connection Secret not appearing in claim namespace | XRD `connectionSecretKeys` not declared, or the Composition doesn't route connection details | Verify the XRD has `spec.connectionSecretKeys` and the Composition has `connectionDetails` on each relevant composed resource |
+| XR is `Synced=True` but `Ready=False` | At least one composed resource is not `Ready` | Check `kubectl describe xr <name>` to see which composed resource is not ready, then investigate that MR |
+| Schema validation rejects a valid-seeming claim | An `enum` or `pattern` constraint in the XRD is stricter than expected | Run the claim through `kubectl apply --dry-run=server -f <file>` to get the exact validation error |
+| Old version of XR schema still active | `referenceable: true` was not updated to point at the new version | Update the XRD: set old version to `referenceable: false`, new version to `referenceable: true`; create a matching Composition |
+
+### Diagnose each
+
+```bash
+# Check XRD establishment and offered status
+kubectl get xrd -o wide
+
+# See which XRs exist for a given XRD kind
+kubectl get <xr-kind> -A
+
+# Check claim binding status
+kubectl get <claim-kind> -n <namespace>
+kubectl describe <claim-kind> <name> -n <namespace>
+
+# Trace which Composition an XR is using
+kubectl get xr <name> -o jsonpath='{.spec.compositionRef.name}'
+
+# Verify connection secret was written
+kubectl get secret -n <claim-namespace>
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Explain what an XRD defines and how it is analogous to a CRD — what are the two CRDs Crossplane creates from one XRD with `claimNames`?
+2. Describe the purpose of the `referenceable` flag on an XRD version and what happens if it is changed.
+3. Explain the two claim binding phases (`Unbound` and `Bound`) and what causes each.
+4. Describe how connection details flow from a Managed Resource up to the claim namespace — name each hop.
+5. Explain the ready condition propagation chain: MR → XR → XRC, and what must be true at each layer.
+6. State why `claimNames` is optional and what changes in developer experience when it is omitted.
+7. Describe how `enum` values and `default` values in the XRD schema help enforce a golden path.
+8. Explain what happens when you delete an XRD that still has active composite resources.
+
+➡ Next: Module 4 — Compositions

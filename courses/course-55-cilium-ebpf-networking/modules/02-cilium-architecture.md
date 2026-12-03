@@ -307,3 +307,49 @@ policyEnforcementMode: "default"  # or "always" or "never"
 - The identity model is label-based, not IP-based. Pod restarts don't invalidate policy.
 - `kubeProxyReplacement=true` removes iptables and conntrack entirely from the forwarding path.
 - Hubble observability is built into the datapath — it reads from BPF ring buffers, not from tapped packets.
+
+## Debugging Cilium Architecture
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `cilium status` shows `KubeProxy: enabled` when you expect it disabled | `kubeProxyReplacement` is not set to `true` or kube-proxy DaemonSet is still running | Set `kubeProxyReplacement=true` in Helm values and remove the kube-proxy DaemonSet |
+| Pod cannot reach a Service; `cilium service list` shows the Service with 0 backends | The Service's Endpoints object has no ready addresses (all pods failing readiness probes) | Fix the backend pods' readiness probes; check `kubectl get endpoints <svc>` |
+| cilium-agent Pod is in `CrashLoopBackOff` on node startup | Kernel version too old (< 4.19) or required kernel config missing (`CONFIG_BPF_SYSCALL`) | Check kernel version with `uname -r`; ensure `CONFIG_BPF_SYSCALL=y` in kernel config |
+| New pod has no network connectivity; endpoint not in `cilium endpoint list` | CNI plugin failed to call cilium-agent via the Unix socket during pod creation | Check cilium-agent logs for `endpoint add` errors; ensure `/var/run/cilium/cilium.sock` exists on the node |
+| cilium-operator logs show identity GC is deleting in-use identities | GC interval is too aggressive; identities being recycled before endpoints restart | Increase `--identity-gc-interval` on the cilium-operator |
+| `cilium bpf map list` shows maps with 0 entries after node reboot | BPF filesystem not mounted persistently at `/sys/fs/bpf`; pinned maps lost | Mount `bpffs` at `/sys/fs/bpf` via systemd unit or cloud-init before kubelet starts |
+| All traffic from a pod is allowed even with `policyEnforcementMode: always` | The endpoint is in `disabled` enforcement state; policy compilation failed silently | Run `cilium endpoint get <id>` and check the `policy.policyEnabled` field |
+
+### Diagnose each
+
+```bash
+# Overall health of Cilium on the current node
+kubectl -n kube-system exec ds/cilium -- cilium status --brief
+
+# List all endpoints and their enforcement state
+kubectl -n kube-system exec ds/cilium -- cilium endpoint list
+
+# Inspect a specific endpoint's BPF state and policy
+kubectl -n kube-system exec ds/cilium -- cilium endpoint get <endpoint-id>
+
+# Check kube-proxy replacement status
+kubectl -n kube-system exec ds/cilium -- cilium status | grep -i proxy
+
+# Check the ipcache for a specific pod IP
+kubectl -n kube-system exec ds/cilium -- cilium bpf ipcache get <pod-ip>
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Describe the sequence of events from pod scheduling to the pod having a working IP and BPF programs attached.
+2. Explain what a Cilium security identity is, how it is derived from pod labels, and where it is stored (two places).
+3. Explain what `kubeProxyReplacement=true` changes in the data plane and name four Service types that Cilium then handles entirely in BPF.
+4. Explain the O(1) vs O(N) difference between BPF Service lookup and iptables DNAT rules, and why this matters at 10,000 Services.
+5. Describe what the cilium-operator does and explain why it runs as a Deployment (not a DaemonSet) with 2 replicas.
+6. Explain the three `policyEnforcementMode` values and describe the traffic behavior of an endpoint with no matching policy in each mode.
+7. Explain the Hubble observability architecture: from BPF ring buffer through hubble-relay to the CLI.
+8. Describe what BPF map pinning at `/sys/fs/bpf/tc/globals/` enables for policy updates and explain why cilium-agent can update policy without reloading BPF programs.
+
+➡ Next: Module 3 — Network Policies

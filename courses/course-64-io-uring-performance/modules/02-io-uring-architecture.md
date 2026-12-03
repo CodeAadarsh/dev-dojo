@@ -338,3 +338,56 @@ liburing is available as `liburing-dev` on Ubuntu. All challenges use it.
 ```
 
 The completion model inverts control: instead of asking "which fds are ready so I can call recv?", you say "recv from this fd; tell me when it is done." The kernel handles the wait internally.
+
+---
+
+## Debugging io_uring Setup and Structure
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `io_uring_setup` fails with `ENOMEM` | Ring size too large; kernel cannot allocate contiguous memory | Reduce `entries` to a power of two <= 4096; free memory and retry |
+| `io_uring_get_sqe` returns NULL | Submission ring is full — all slots are occupied and not yet consumed by the kernel | Call `io_uring_submit` to flush, or drain completions; ring full means no new SQEs until head advances |
+| CQE `res` returns `-EINVAL` | SQE `opcode` or flags combination is invalid, or a required field is zero | Check the opcode against the kernel version with `io_uring_get_probe_ring`; verify all required SQE fields |
+| `io_uring_wait_cqe` blocks forever | SQE was submitted but the operation will never complete (e.g., recv on a socket with no sender) | Add a `IORING_OP_TIMEOUT` SQE linked to the recv; set a reasonable timeout |
+| Completions arrive with `res=-ECANCELED` | A linked SQE chain's preceding operation failed, so subsequent SQEs were cancelled | Check the res of the first SQE in the chain; handle the original error before the cancellation |
+| `mmap` for `IORING_OFF_SQES` fails | Ring fd closed before mmap, or wrong offset constant used | Ensure ring fd is open; use the correct offsets: SQ ring=0, SQEs=0x10000000ULL, CQ ring=0x8000000ULL |
+| CQ overflow: completions are dropped | Userspace not draining CQEs fast enough — CQ ring is full | Increase CQ size with `IORING_SETUP_CQSIZE`; drain CQEs in a tighter loop; monitor `IORING_SQ_CQ_OVERFLOW` flag |
+
+### Diagnose each
+
+```bash
+# Check which io_uring operations are supported on the running kernel
+cat > probe.c << 'EOF'
+#include <liburing.h>
+#include <stdio.h>
+int main() {
+    struct io_uring ring;
+    io_uring_queue_init(1, &ring, 0);
+    struct io_uring_probe *p = io_uring_get_probe_ring(&ring);
+    for (int i = 0; i <= p->last_op; i++)
+        if (io_uring_opcode_supported(p, i)) printf("op %d supported\n", i);
+    io_uring_queue_exit(&ring);
+}
+EOF
+gcc probe.c -o probe -luring && ./probe
+
+# Monitor io_uring events with BPF (production-safe)
+bpftrace -e 'tracepoint:io_uring:io_uring_submit_sqe { @[comm] = count(); }'
+```
+
+---
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the three mmap regions of an io_uring instance and state which side (user or kernel) owns the head and tail pointer of each.
+2. Explain the purpose of `user_data` in an SQE — what does the kernel do with it, and how is it used in practice?
+3. Describe the size of an SQE and a CQE in bytes and explain why fitting the SQE in one cache line matters for performance.
+4. Walk through the three steps of submitting a single SQE: writing the SQE fields, advancing the tail, and notifying the kernel.
+5. What does `res` in a CQE represent — give an example of a successful value and two error values for a recv operation.
+6. Explain the difference between `IORING_SETUP_IOPOLL` and `IORING_SETUP_SQPOLL` — what does each require, and what does each eliminate?
+7. What happens when the CQ ring fills up — what is the difference between default behavior and `IORING_FEAT_NODROP`?
+8. How do you determine at runtime which io_uring opcodes the running kernel supports, without hardcoding kernel version checks?
+
+➡ Next: Module 03 — Submission & Completion Rings: Protocol Deep Dive

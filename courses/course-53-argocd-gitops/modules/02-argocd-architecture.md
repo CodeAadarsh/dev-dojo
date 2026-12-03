@@ -146,3 +146,50 @@ kubectl logs -n argocd deployment/argocd-repo-server \
 kubectl logs -n argocd deployment/argocd-server \
   | grep "Failed to\|unauthorized\|permission denied"
 ```
+
+## Debugging ArgoCD Architecture
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Application sync status is `Unknown` for hours | Target cluster unreachable; informer watch stream broken; `app-state-cache-expiration` window exceeded | Check `argocd cluster list` for the target cluster; look for connection errors in Application Controller logs |
+| Repo Server returns stale manifests after a Helm chart update | Redis manifest cache not evicted; mutable tag (`HEAD`) cached at old SHA | Run `argocd app get --refresh <app>` to invalidate cache |
+| Application Controller CPU constantly at 100% | Too many Applications for a single shard; reconcile burst on startup | Scale Application Controller StatefulSet replicas; set `ARGOCD_CONTROLLER_REPLICAS`; switch to `consistent-hash` sharding |
+| `dial tcp ... connection refused` errors in Application Controller | Redis connection exhaustion; single Redis instance overloaded | Switch to Redis Sentinel mode or external managed Redis |
+| API Server returns 503 under load | API Server overloaded; insufficient replicas behind LoadBalancer | Scale API Server Deployment horizontally (it is stateless) |
+| "API rate limit exceeded" for GitHub | Too many Repo Server manifest requests against GitHub's API | Deploy an in-cluster Git mirror (Gitea) or use ArgoCD's repo caching more aggressively |
+| New cluster adds 500+ Applications; old ones get stale | round-robin sharding created a hot shard | Migrate to `consistent-hash` sharding algorithm to distribute load evenly |
+
+### Diagnose each
+
+```bash
+# Is the Application Controller keeping up with reconcile work?
+kubectl logs -n argocd statefulset/argocd-application-controller \
+  | grep -E "reconcile|error|slow" | tail -30
+
+# Which shard owns a given Application?
+kubectl get app <app-name> -n argocd \
+  -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/controller-shard}'
+
+# How deep is the reconcile work queue per shard?
+kubectl port-forward -n argocd statefulset/argocd-application-controller 8082:8082 &
+curl -s localhost:8082/metrics | grep argocd_app_reconcile
+
+# What is the Repo Server spending time on?
+kubectl logs -n argocd deployment/argocd-repo-server \
+  | grep -E "Generating|generated|error" | tail -20
+```
+
+## Checkpoint
+
+You're ready for the next module when you can, without looking anything up:
+
+1. Name the five ArgoCD components and state which are StatefulSets, which are Deployments, and why.
+2. Explain the sequence of steps the Application Controller takes to decide that an Application is `OutOfSync`.
+3. Describe what the Repo Server caches, where it stores the cache, and what command invalidates it.
+4. Explain why the Application Controller opens one informer connection per target cluster and what the memory implication is at 50 clusters.
+5. Describe two config changes required to shard the Application Controller across three replicas, and explain why `consistent-hash` is preferred over `round-robin`.
+6. Explain how a Config Management Plugin (CMP) is deployed and why it runs as a sidecar on the Repo Server rather than as a separate Deployment.
+7. Explain the role of Redis in the ArgoCD architecture and describe what breaks if Redis becomes unavailable.
+8. Given that the API Server is stateless but the Application Controller is not, explain the correct horizontal scaling strategy for each under high UI load.
+
+➡ Next: Module 3 — App-of-Apps Pattern
