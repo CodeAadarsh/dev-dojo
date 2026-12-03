@@ -35,6 +35,9 @@ async function ensureDb(): Promise<Db> {
       // Normalize to forward slashes for the file: URL (required on Windows)
       const dbPath = path.join(dataDir, 'dojo.db').split(path.sep).join('/');
       const client = createClient({ url: `file:${dbPath}` });
+      // Pragmas cannot run inside a transaction — execute them first, separately
+      await client.execute('PRAGMA journal_mode = WAL');
+      await client.execute('PRAGMA busy_timeout = 5000');
       await client.batch(
         [
           `CREATE TABLE IF NOT EXISTS progress (
@@ -51,8 +54,6 @@ async function ensureDb(): Promise<Db> {
             correct      INTEGER NOT NULL,
             created_at   TEXT NOT NULL
           )`,
-          `PRAGMA journal_mode = WAL`,
-          `PRAGMA busy_timeout = 5000`,
         ],
         'write',
       );
