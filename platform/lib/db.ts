@@ -30,7 +30,8 @@ async function ensureDb(): Promise<Db> {
   if (_db) return _db;
   if (!_initPromise) {
     _initPromise = (async () => {
-      const dataDir = path.join(process.cwd(), '.data');
+      // Vercel: process.cwd() is read-only /var/task; use /tmp instead.
+      const dataDir = process.env.VERCEL ? '/tmp' : path.join(process.cwd(), '.data');
       fs.mkdirSync(dataDir, { recursive: true });
       // Normalize to forward slashes for the file: URL (required on Windows)
       const dbPath = path.join(dataDir, 'dojo.db').split(path.sep).join('/');
