@@ -213,7 +213,12 @@ code, pre, kbd, .mono { font-family: var(--font-mono); }
 @media (prefers-reduced-motion: reduce) { .drift { animation: none; } }
 
 /* ============ v2: rebrand — bento, grid lines, aurora, stagger ============ */
-:root { --line: rgba(18, 38, 71, 0.09); }
+:root {
+  --line: rgba(18, 38, 71, 0.09);
+  --font-display-next: 'Space Grotesk Variable', 'Space Grotesk';
+  --font-sans-next: 'IBM Plex Sans';
+  --font-mono-next: 'IBM Plex Mono';
+}
 
 /* drifting background aurora — slow ambient "flow" */
 .aurora { position: fixed; inset: -25%; z-index: 0; pointer-events: none; filter: blur(90px); opacity: 0.55; }

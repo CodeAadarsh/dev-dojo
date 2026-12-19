@@ -11,6 +11,9 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@libsql/client": "^0.18.0",
     "drizzle-orm": "^0.45.4",
     "next": "15.1.6",
